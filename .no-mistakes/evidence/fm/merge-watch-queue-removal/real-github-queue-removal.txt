@@ -1,0 +1,45 @@
+# real GitHub, read-only, public pull request; local time Wed Dec  2 16:21:50 -03 2026
+$ bin/fm-pr-queue-poll.sh https://github.com/primer/react/pull/8871 2000-01-01T00:00:00Z
+merge-queue-removed https://github.com/primer/react/pull/8871 at=2026-12-02T19:17:48Z reason=failed_checks
+[exit 0]
+$ ... newer-than = the removal time itself (already reported)
+[exit 0]
+$ ... currently queued PR
+[exit 0]
+$ ... nonexistent PR (lookup error)
+[exit 0]
+
+# real watcher over a disposable home: merge poll armed by bin/fm-pr-check.sh; queue record seeded with the library writer (no merge is requested on a third-party repo)
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+merge-hold: no standing merge authority on this project; nobody has ruled (project is not in the project registry)
+armed: state/task-a.check.sh
+[arm exit 0]
+[record exit 0]
+total 40
+-rw------- task-a.check.sh
+-rw------- task-a.meta
+-rw------- task-a.pr-merge-queue
+-rw------- task-a.pr-poll
+-rw------- task-a.pr-poll-registration
+
+## cycle 1
+$ bin/fm-watch.sh   # 16:22:08
+check: /tmp/fmq-real.dtAGVZ/home/state/task-a.check.sh: merge-queue-removed https://github.com/primer/react/pull/8871 at=2026-12-02T19:17:48Z reason=failed_checks
+[exit 0]
+durable queue rows:
+check	check: /tmp/fmq-real.dtAGVZ/home/state/task-a.check.sh: merge-queue-removed https://github.com/primer/react/pull/8871 at=2026-12-02T19:17:48Z reason=failed_checks
+record now: 2026-12-02T19:17:48Z
+
+## cycle 2 (same removal still on GitHub)
+$ bin/fm-watch.sh   # 16:22:12
+check: /tmp/fmq-real.dtAGVZ/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+durable queue rows:
+check	check: /tmp/fmq-real.dtAGVZ/home/state/z-stop.check.sh: stop-cycle
+record now: 2026-12-02T19:17:48Z

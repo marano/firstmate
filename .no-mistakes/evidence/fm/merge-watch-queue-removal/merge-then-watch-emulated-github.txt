@@ -1,0 +1,145 @@
+# real fm-pr-merge.sh + fm-watch.sh + real gh 2.100.0 pointed (http_unix_socket) at a local GitHub emulator; synthetic PR o/r#1; no-mistakes and gh-axi are stubs; Wed Dec  2 16:23:30 -03 2026
+=== A. merge request accepted, PR enters queue, removed for failed checks
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+$ bin/fm-pr-merge.sh task-a https://github.com/o/r/pull/1 
+verified: https://github.com/o/r/pull/1 is queued (state=OPEN, merged=false, isInMergeQueue=true)
+[merge exit 0]
+queue record: fm-pr-merge-queue-v1 github github.com o/r 1 2026-12-02T19:23:33Z
+-- still queued: expect no queue wake
+$ bin/fm-watch.sh   # 16:23:34
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:23:33Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:24:36Z","reason":"failed_checks"}}
+-- removed: expect one wake
+$ bin/fm-watch.sh   # 16:23:36
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merge-queue-removed https://github.com/o/r/pull/1 at=2026-12-02T19:24:36Z reason=failed_checks
+[exit 0]
+record now: 2026-12-02T19:24:36Z
+-- same removal again: expect silence
+$ bin/fm-watch.sh   # 16:23:38
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:24:36Z
+-- and again
+$ bin/fm-watch.sh   # 16:23:40
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:24:36Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":true,"event":{"__typename":"AddedToMergeQueueEvent"}}
+-- re-queued: silence
+$ bin/fm-watch.sh   # 16:23:42
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:24:36Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:25:44Z","reason":"merge_conflict"}}
+-- removed a second time: expect a new wake
+$ bin/fm-watch.sh   # 16:23:44
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merge-queue-removed https://github.com/o/r/pull/1 at=2026-12-02T19:25:44Z reason=merge_conflict
+[exit 0]
+record now: 2026-12-02T19:25:44Z
+-- second removal again: silence
+$ bin/fm-watch.sh   # 16:23:46
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:25:44Z
+=== B. accepted --auto request, not yet queued; enters queue later and is removed
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"not_yet_queued":true}
+$ bin/fm-pr-merge.sh task-a https://github.com/o/r/pull/1 --attended-override -- --auto
+error: the merge command's own output follows, quoted; it is the forge CLI's report, not this script's verdict:
+error: > ! The merge strategy for main is set by the merge queue
+error: GitHub merge outcome was not successful: state=OPEN, merged=false, isInMergeQueue=false
+error: auto-merge was requested and armed for https://github.com/o/r/pull/1, but nothing is merged or in the merge queue yet, so this run refuses instead of reporting an unproved merge
+error: the branch rules for base branch main could not be read, so a merge queue requirement can be neither confirmed nor ruled out here
+[merge exit 1]
+queue record: fm-pr-merge-queue-v1 github github.com o/r 1 2026-12-02T19:23:51Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:24:51Z","reason":"failed_checks"}}
+-- removed later: expect wake
+$ bin/fm-watch.sh   # 16:23:52
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merge-queue-removed https://github.com/o/r/pull/1 at=2026-12-02T19:24:51Z reason=failed_checks
+[exit 0]
+record now: 2026-12-02T19:24:51Z
+=== C. accepted request, outcome read-back fails
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"fail_after_merge":true}
+$ bin/fm-pr-merge.sh task-a https://github.com/o/r/pull/1 
+error: could not read the GitHub pull request outcome after the merge attempt: the gh read failed and the gh-axi view could not prove the outcome either; PR metadata and merge poll remain recorded
+error: the merge command's own output follows, quoted; it is the forge CLI's report, not this script's verdict:
+error: > ! The merge strategy for main is set by the merge queue
+[merge exit 1]
+queue record: fm-pr-merge-queue-v1 github github.com o/r 1 2026-12-02T19:23:57Z
+-- GitHub still erroring: silence, not read as removal
+$ bin/fm-watch.sh   # 16:23:57
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:23:57Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:24:59Z","reason":"failed_checks"}}
+-- reachable again, removed: expect wake
+$ bin/fm-watch.sh   # 16:23:59
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merge-queue-removed https://github.com/o/r/pull/1 at=2026-12-02T19:24:59Z reason=failed_checks
+[exit 0]
+record now: 2026-12-02T19:24:59Z
+=== D. merge command fails but PR reads back as queued
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"lose_reply":true}
+$ bin/fm-pr-merge.sh task-a https://github.com/o/r/pull/1 
+! The merge strategy for main is set by the merge queue
+GraphQL: emulated lost reply
+actionable: the merge command for https://github.com/o/r/pull/1 failed, but the pull request reads back as state=OPEN, merged=false, isInMergeQueue=true
+[merge exit 1]
+queue record: fm-pr-merge-queue-v1 github github.com o/r 1 2026-12-02T19:24:04Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:25:04Z","reason":"failed_checks"}}
+-- removed: expect wake
+$ bin/fm-watch.sh   # 16:24:04
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merge-queue-removed https://github.com/o/r/pull/1 at=2026-12-02T19:25:04Z reason=failed_checks
+[exit 0]
+record now: 2026-12-02T19:25:04Z
+=== E. merge command rejected, nothing queued: no watch
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"reject":true,"not_yet_queued":true}
+$ bin/fm-pr-merge.sh task-a https://github.com/o/r/pull/1 
+! The merge strategy for main is set by the merge queue
+GraphQL: emulated merge rejection
+error: GitHub merge outcome was not successful: state=OPEN, merged=false, isInMergeQueue=false
+error: the branch rules for base branch main could not be read, so a merge queue requirement can be neither confirmed nor ruled out here
+[merge exit 1]
+queue record: none
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:25:10Z","reason":"failed_checks"}}
+-- expect silence
+$ bin/fm-watch.sh   # 16:24:10
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 
+=== F. boundaries after an accepted request
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false}
+$ bin/fm-pr-merge.sh task-a https://github.com/o/r/pull/1 
+verified: https://github.com/o/r/pull/1 is queued (state=OPEN, merged=false, isInMergeQueue=true)
+[merge exit 0]
+queue record: fm-pr-merge-queue-v1 github github.com o/r 1 2026-12-02T19:24:15Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T18:24:15Z","reason":"failed_checks"}}
+-- removal older than the request: silence
+$ bin/fm-watch.sh   # 16:24:15
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:24:15Z
+>> emulated GitHub: {"state":"OPEN","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:25:18Z","reason":"merged"}}
+-- removal reason merged: silence
+$ bin/fm-watch.sh   # 16:24:18
+check: /tmp/fmq-emu.csaqXO/home/state/z-stop.check.sh: stop-cycle
+[exit 0]
+record now: 2026-12-02T19:24:15Z
+>> emulated GitHub: {"state":"CLOSED","merged":false,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:25:50Z","reason":"manual"}}
+-- closed unmerged after removal: expect wake
+$ bin/fm-watch.sh   # 16:24:20
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merge-queue-removed https://github.com/o/r/pull/1 at=2026-12-02T19:25:50Z reason=manual
+[exit 0]
+record now: 2026-12-02T19:25:50Z
+>> emulated GitHub: {"state":"MERGED","merged":true,"queued":false,"event":{"__typename":"RemovedFromMergeQueueEvent","createdAt":"2026-12-02T19:26:22Z","reason":"failed_checks"}}
+-- merged: expect the merged line only
+$ bin/fm-watch.sh   # 16:24:22
+check: /tmp/fmq-emu.csaqXO/home/state/task-a.check.sh: merged
+[exit 0]
+record now: 2026-12-02T19:25:50Z
