@@ -147,6 +147,11 @@
 # repository, which re-verifies every condition live before deleting anything;
 # that sweep is bounded to recorded branches and never enumerates the remote.
 #
+# An accepted GitHub merge command, or a failed one that reads back as queued, is
+# recorded with its request time so the watcher also wakes if the pull request
+# later leaves a merge queue without merging; bin/fm-pr-queue-poll.sh owns that
+# check.
+#
 # After a confirmed merge, bin/fm-main-ci.sh arms a watch on the base branch's
 # own CI run for the merge commit; that script's header owns the watch.
 #
@@ -889,6 +894,17 @@ github_read_outcome() {
   return 1
 }
 
+# Record this run's merge request so the watcher reports a merge-queue removal
+# newer than it (bin/fm-pr-lib.sh owns the record). A failed write never fails an
+# accepted merge request, but it is reported because that removal would otherwise
+# go unnoticed.
+github_watch_merge_queue() {  # <request-time>
+  fm_pr_queue_record_write "$STATE" "$ID" "$PROVIDER" "$PR_HOST" "$PR_PATH" "$PR_NUMBER" "$1" \
+    && return 0
+  printf 'actionable: the merge queue watch for %s could not be recorded; a removal from the queue will not be reported\n' \
+    "$URL" >&2
+}
+
 # Read the effective merge-queue method for the observed base branch. The four
 # situations the refusal has to keep apart - no queue rule, a rules response
 # that could not be read, several rules that disagree, and a rule whose method
@@ -1569,11 +1585,13 @@ case "$PROVIDER" in
     [ "$away_status" -eq 0 ] || exit "$away_status"
     refuse_github_queue_while_away || exit 2
     merge_status=0
+    merge_requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     merge_output=$(gh pr merge "$PR_NUMBER" --repo "$PR_OWNER/$PR_REPO" \
       --match-head-commit "$FM_PR_MERGE_HEAD" \
       "${merge_args[@]+"${merge_args[@]}"}" "$@" 2>&1) || merge_status=$?
     if [ "$merge_status" -eq 0 ]; then
       FM_PR_GITHUB_MERGE_ACCEPTED=true
+      github_watch_merge_queue "$merge_requested_at"
       persist_accepted_merge_authority || exit 1
       fm_afk_contract_lock_release || true
       fm_lock_release "$MERGE_CONTROL_LOCK" || true
@@ -1589,6 +1607,7 @@ case "$PROVIDER" in
         else
           printf 'actionable: the merge command for %s failed, but the pull request reads back as state=%s, merged=%s, isInMergeQueue=%s\n' \
             "$URL" "$FM_PR_GITHUB_STATE" "$FM_PR_GITHUB_MERGED" "$FM_PR_GITHUB_QUEUED" >&2
+          [ "$FM_PR_GITHUB_QUEUED" != true ] || github_watch_merge_queue "$merge_requested_at"
         fi
       fi
       exit "$merge_status"

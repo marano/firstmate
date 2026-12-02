@@ -161,7 +161,11 @@
 #                          an unhandled record's ladder cannot advance; quiet
 #                          successful attempts never wake firstmate
 #                          (bin/fm-task-inbox-lib.sh owns the ladder policy)
-#   check: <script>: <out> authenticated check output, always actionable
+#   check: <script>: <out> authenticated check output, always actionable; a PR
+#                          merge poll prints `merged`, or
+#                          `merge-queue-removed <url> at=<time> reason=<reason>`
+#                          once per merge-queue removal of a pull request this
+#                          home asked to merge (bin/fm-pr-queue-poll.sh)
 #   check: process-event result captured: <keys>
 #                          a durably captured process-to-event result is queued
 #                          and has not been surfaced yet; reported once per
@@ -3020,7 +3024,8 @@ while :; do
   # CHECK_INTERVAL, so most cycles skip this block and fall straight through.
   # No state check runs as written: the byte-identified Relay shim dispatches
   # the trusted bin/fm-x-poll.sh, a PR poll dispatches its validated sidecar
-  # data through the trusted bin/fm-pr-poll.sh, a custom check registered by
+  # data through the trusted bin/fm-pr-poll.sh and, for a pull request this home
+  # asked to merge, bin/fm-pr-queue-poll.sh, a custom check registered by
   # bin/fm-check-register.sh runs from a hash-validated private snapshot, and
   # every other state check is rejected without execution.
   if [ "$(age_of "$STATE/.last-check")" -ge "$CHECK_INTERVAL" ]; then
@@ -3056,6 +3061,14 @@ while :; do
           run_check_capture "$SCRIPT_DIR/fm-pr-poll.sh" --validated \
             "$provider" "$url" "$host" "$path" "$number" || exit 1
           out=$FM_CHECK_RESULT
+          # Only a pull request this home asked to merge is also asked whether
+          # it has left a merge queue without merging.
+          if [ -z "$out" ] && fm_pr_queue_record_read "$STATE" "$id" \
+              "$provider" "$host" "$path" "$number"; then
+            run_check_capture "$SCRIPT_DIR/fm-pr-queue-poll.sh" \
+              "$url" "$FM_PR_QUEUE_NEWER_THAN" || exit 1
+            out=$FM_CHECK_RESULT
+          fi
         elif fm_custom_check_snapshot_prepare "$STATE" "$id"; then
           custom_snapshot=$FM_CUSTOM_CHECK_SNAPSHOT
           run_check_capture "$custom_snapshot" || exit 1
@@ -3098,6 +3111,22 @@ while :; do
             continue
           fi
           wake "$reason"
+        fi
+        if [ "$is_pr_poll" -eq 1 ]; then
+          case "$out" in
+            "merge-queue-removed $url at="*)
+              # The wake is durable before the removal is recorded as reported,
+              # so an interruption repeats it rather than losing it.
+              fm_wake_append check "$c" "$reason" || exit 1
+              removed_at=${out#"merge-queue-removed $url at="}
+              fm_pr_queue_record_write "$STATE" "$id" \
+                  "$provider" "$host" "$path" "$number" "${removed_at%% *}" \
+                || triage_log "merge queue removal for $id could not be recorded as reported"
+              pr_poll_control_release || exit 1
+              touch "$STATE/.last-check"
+              wake "$reason"
+              ;;
+          esac
         fi
         pr_poll_control_release || exit 1
         fm_wake_append check "$c" "$reason" || exit 1

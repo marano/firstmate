@@ -1063,6 +1063,62 @@ fm_pr_poll_merge_notified_remove() {  # <state> <id>
   rm -f -- "$marker"
 }
 
+# --- merge-queue watch record ------------------------------------------------
+# state/<task-id>.pr-merge-queue says this home asked GitHub to merge the task's
+# pull request, which is what makes the watcher look for a merge-queue removal
+# (bin/fm-pr-queue-poll.sh). Layout: version tag, provider, host, path, number,
+# then a UTC time: only a removal newer than it is new.
+# bin/fm-pr-merge.sh writes it with the request time when the merge command is
+# accepted, or fails but reads back as queued, bin/fm-watch.sh rewrites it with
+# the removal's time after a removal wake is durable, and bin/fm-teardown.sh
+# removes it. A record naming another pull request is ignored.
+FM_PR_QUEUE_NEWER_THAN=
+
+fm_pr_queue_record_read() {  # <state> <id> <provider> <host> <path> <number>
+  local state=$1 id=$2 record state_device version provider host path number newer_than
+  FM_PR_QUEUE_NEWER_THAN=
+  fm_pr_task_id_valid "$id" || return 1
+  [ -d "$state" ] && [ ! -L "$state" ] || return 1
+  record="$state/$id.pr-merge-queue"
+  [ -f "$record" ] || return 1
+  state_device=$(fm_pr_file_device "$state") || return 1
+  fm_pr_private_file_valid "$record" 600 "$state_device" || return 1
+  exec 8< "$record" || return 1
+  IFS= read -r version <&8 || { exec 8<&-; return 1; }
+  IFS= read -r provider <&8 || { exec 8<&-; return 1; }
+  IFS= read -r host <&8 || { exec 8<&-; return 1; }
+  IFS= read -r path <&8 || { exec 8<&-; return 1; }
+  IFS= read -r number <&8 || { exec 8<&-; return 1; }
+  IFS= read -r newer_than <&8 || { exec 8<&-; return 1; }
+  if IFS= read -r _extra <&8; then
+    exec 8<&-
+    return 1
+  fi
+  exec 8<&-
+  [ "$version" = fm-pr-merge-queue-v1 ] && [ -n "$newer_than" ] \
+    && [ "$provider" = "$3" ] && [ "$host" = "$4" ] \
+    && [ "$path" = "$5" ] && [ "$number" = "$6" ] || return 1
+  # shellcheck disable=SC2034 # Public result consumed by bin/fm-watch.sh.
+  FM_PR_QUEUE_NEWER_THAN=$newer_than
+}
+
+fm_pr_queue_record_write() {  # <state> <id> <provider> <host> <path> <number> <newer-than>
+  local state=$1 id=$2 record state_device tmp
+  fm_pr_task_id_valid "$id" || return 1
+  [ -d "$state" ] && [ ! -L "$state" ] || return 1
+  state_device=$(fm_pr_file_device "$state") || return 1
+  record="$state/$id.pr-merge-queue"
+  fm_pr_regular_destination_on_device_or_absent "$record" "$state_device" || return 1
+  tmp=$(mktemp "$state/.fm-pr-merge-queue.XXXXXX") || return 1
+  if ! printf '%s\n%s\n%s\n%s\n%s\n%s\n' \
+      fm-pr-merge-queue-v1 "$3" "$4" "$5" "$6" "$7" > "$tmp" \
+    || ! chmod 0600 "$tmp" \
+    || ! mv -f -- "$tmp" "$record"; then
+    rm -f -- "$tmp"
+    return 1
+  fi
+}
+
 # Percent-encode one path segment for a forge REST path, so a branch name
 # carrying a slash or any other reserved character addresses the branch it
 # names rather than a deeper path. Lives here rather than in a single caller
