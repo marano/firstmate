@@ -164,8 +164,8 @@
 #   check: <script>: <out> authenticated check output, always actionable; a PR
 #                          merge poll prints `merged`, or
 #                          `merge-queue-removed <url> at=<time> reason=<reason>`
-#                          once per removal of a pull request this home put in
-#                          a merge queue (bin/fm-pr-queue-poll.sh)
+#                          once per merge-queue removal of a pull request this
+#                          home asked to merge (bin/fm-pr-queue-poll.sh)
 #   check: process-event result captured: <keys>
 #                          a durably captured process-to-event result is queued
 #                          and has not been surfaced yet; reported once per
@@ -3024,8 +3024,8 @@ while :; do
   # CHECK_INTERVAL, so most cycles skip this block and fall straight through.
   # No state check runs as written: the byte-identified Relay shim dispatches
   # the trusted bin/fm-x-poll.sh, a PR poll dispatches its validated sidecar
-  # data through the trusted bin/fm-pr-poll.sh and, for a queued pull request,
-  # bin/fm-pr-queue-poll.sh, a custom check registered by
+  # data through the trusted bin/fm-pr-poll.sh and, for a pull request this home
+  # asked to merge, bin/fm-pr-queue-poll.sh, a custom check registered by
   # bin/fm-check-register.sh runs from a hash-validated private snapshot, and
   # every other state check is rejected without execution.
   if [ "$(age_of "$STATE/.last-check")" -ge "$CHECK_INTERVAL" ]; then
@@ -3061,12 +3061,12 @@ while :; do
           run_check_capture "$SCRIPT_DIR/fm-pr-poll.sh" --validated \
             "$provider" "$url" "$host" "$path" "$number" || exit 1
           out=$FM_CHECK_RESULT
-          # Only a pull request this home put in a merge queue is also asked
-          # whether it has left that queue without merging.
+          # Only a pull request this home asked to merge is also asked whether
+          # it has left a merge queue without merging.
           if [ -z "$out" ] && fm_pr_queue_record_read "$STATE" "$id" \
               "$provider" "$host" "$path" "$number"; then
             run_check_capture "$SCRIPT_DIR/fm-pr-queue-poll.sh" \
-              "$url" "$FM_PR_QUEUE_REPORTED" || exit 1
+              "$url" "$FM_PR_QUEUE_NEWER_THAN" || exit 1
             out=$FM_CHECK_RESULT
           fi
         elif fm_custom_check_snapshot_prepare "$STATE" "$id"; then

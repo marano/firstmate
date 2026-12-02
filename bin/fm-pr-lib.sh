@@ -1064,19 +1064,19 @@ fm_pr_poll_merge_notified_remove() {  # <state> <id>
 }
 
 # --- merge-queue watch record ------------------------------------------------
-# state/<task-id>.pr-merge-queue says this home put the task's pull request in a
-# GitHub merge queue, which is what makes the watcher look for a later removal
+# state/<task-id>.pr-merge-queue says this home asked GitHub to merge the task's
+# pull request, which is what makes the watcher look for a merge-queue removal
 # (bin/fm-pr-queue-poll.sh). Layout: version tag, provider, host, path, number,
-# then the time of the last removal already woken on, or "-" for none.
-# bin/fm-pr-merge.sh writes it when it reads the pull request back as queued,
-# bin/fm-watch.sh rewrites it after a removal wake is durable, and
-# bin/fm-teardown.sh removes it. A record naming another pull request is
-# ignored.
-FM_PR_QUEUE_REPORTED=
+# then a UTC time: only a removal newer than it is new.
+# bin/fm-pr-merge.sh writes it with the request time when the merge command is
+# accepted, or fails but reads back as queued, bin/fm-watch.sh rewrites it with
+# the removal's time after a removal wake is durable, and bin/fm-teardown.sh
+# removes it. A record naming another pull request is ignored.
+FM_PR_QUEUE_NEWER_THAN=
 
 fm_pr_queue_record_read() {  # <state> <id> <provider> <host> <path> <number>
-  local state=$1 id=$2 record state_device version provider host path number reported
-  FM_PR_QUEUE_REPORTED=
+  local state=$1 id=$2 record state_device version provider host path number newer_than
+  FM_PR_QUEUE_NEWER_THAN=
   fm_pr_task_id_valid "$id" || return 1
   [ -d "$state" ] && [ ! -L "$state" ] || return 1
   record="$state/$id.pr-merge-queue"
@@ -1089,20 +1089,20 @@ fm_pr_queue_record_read() {  # <state> <id> <provider> <host> <path> <number>
   IFS= read -r host <&8 || { exec 8<&-; return 1; }
   IFS= read -r path <&8 || { exec 8<&-; return 1; }
   IFS= read -r number <&8 || { exec 8<&-; return 1; }
-  IFS= read -r reported <&8 || { exec 8<&-; return 1; }
+  IFS= read -r newer_than <&8 || { exec 8<&-; return 1; }
   if IFS= read -r _extra <&8; then
     exec 8<&-
     return 1
   fi
   exec 8<&-
-  [ "$version" = fm-pr-merge-queue-v1 ] && [ -n "$reported" ] \
+  [ "$version" = fm-pr-merge-queue-v1 ] && [ -n "$newer_than" ] \
     && [ "$provider" = "$3" ] && [ "$host" = "$4" ] \
     && [ "$path" = "$5" ] && [ "$number" = "$6" ] || return 1
   # shellcheck disable=SC2034 # Public result consumed by bin/fm-watch.sh.
-  FM_PR_QUEUE_REPORTED=$reported
+  FM_PR_QUEUE_NEWER_THAN=$newer_than
 }
 
-fm_pr_queue_record_write() {  # <state> <id> <provider> <host> <path> <number> <reported>
+fm_pr_queue_record_write() {  # <state> <id> <provider> <host> <path> <number> <newer-than>
   local state=$1 id=$2 record state_device tmp
   fm_pr_task_id_valid "$id" || return 1
   [ -d "$state" ] && [ ! -L "$state" ] || return 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Report that a GitHub pull request left its merge queue without merging.
 # bin/fm-watch.sh runs this beside the merge poll (bin/fm-pr-poll.sh), only for
-# a pull request this home put in a merge queue (bin/fm-pr-lib.sh owns that
+# a pull request this home asked to merge (bin/fm-pr-lib.sh owns that
 # record) and only while the merge poll itself stays silent. It is separate from
 # the merge poll because that poll's bytes authenticate every armed watch.
 #
@@ -9,12 +9,11 @@
 #   merge-queue-removed <url> at=<removal time> reason=<GitHub's reason>
 # when the pull request is open or closed, neither merged nor queued, its newest
 # merge-queue timeline event is a removal for any reason but "merged", and that
-# removal's time differs from the already-reported one passed in. The caller
-# records the printed time, so each removal wakes once and a later one wakes
-# again. Every other observation, including every error and unreadable or
+# removal is strictly newer than the time passed in. The caller records the
+# printed time, so each removal wakes once and a later one wakes again. Every other observation, including every error and unreadable or
 # unknown value, prints nothing, so a failed lookup is never read as a removal.
 #
-# Usage: fm-pr-queue-poll.sh <pr-url> <reported-removal-time|->
+# Usage: fm-pr-queue-poll.sh <pr-url> <newer-than-time>
 set -u
 LC_ALL=C
 export LC_ALL
@@ -24,7 +23,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/fm-pr-lib.sh"
 
 [ "$#" -eq 2 ] || exit 0
-reported=$2
+newer_than=$2
 fm_pr_url_parse "$1" || exit 0
 [ "$FM_PR_PROVIDER" = github ] || exit 0
 
@@ -54,7 +53,7 @@ case "$state" in OPEN|CLOSED) ;; *) exit 0 ;; esac
 [ "$queued" = false ] || exit 0
 [ "$event" = RemovedFromMergeQueueEvent ] || exit 0
 [[ "$at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || exit 0
-[ "$at" != "$reported" ] || exit 0
+[[ "$at" > "$newer_than" ]] || exit 0
 [ "$reason" != merged ] || exit 0
 reason=${reason//[^[:print:]]/ }
 reason=${reason:0:200}

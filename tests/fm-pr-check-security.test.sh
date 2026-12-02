@@ -2454,7 +2454,7 @@ make_queued_case() {  # <name> <url> ; prints the case directory
 }
 
 test_merge_queue_removal_wakes_once_per_removal() {
-  local dir url first=2026-12-02T14:50:01Z second=2026-12-02T16:10:00Z
+  local dir url first=2099-12-02T14:50:01Z second=2099-12-02T16:10:00Z
   url=https://github.com/o/r/pull/1
   dir=$(make_queued_case queue-removal "$url")
 
@@ -2476,7 +2476,7 @@ test_merge_queue_removal_wakes_once_per_removal() {
 }
 
 test_merge_queue_watch_stays_silent_without_a_removal() {
-  local dir url at=2026-12-02T14:50:01Z
+  local dir url at=2099-12-02T14:50:01Z
   url=https://github.com/o/r/pull/1
   dir=$(make_queued_case queue-silent "$url")
 
@@ -2508,13 +2508,13 @@ test_merge_queue_watch_stays_silent_without_a_removal() {
     || fail "never queued: could not arm the merge poll"
   write_queue_view "$dir" OPEN false false "$(removed_event "$at" failed_checks)"
   run_queue_cycle "$dir"
-  assert_queue_cycle_silent "$dir" "a pull request this home never queued"
+  assert_queue_cycle_silent "$dir" "a pull request this home never asked to merge"
 
-  pass "the merge queue watch is silent while queued, on merge, on unknown values, and unqueued by this home"
+  pass "the merge queue watch is silent while queued, on merge, on unknown values, and unrequested by this home"
 }
 
 test_merge_queue_watch_lookup_error_is_silent() {
-  local dir url at=2026-12-02T14:50:01Z
+  local dir url at=2099-12-02T14:50:01Z
   url=https://github.com/o/r/pull/1
   dir=$(make_queued_case queue-lookup-error "$url")
 
@@ -2528,7 +2528,7 @@ test_merge_queue_watch_lookup_error_is_silent() {
 }
 
 test_failed_merge_command_on_a_queued_pr_is_watched() {
-  local dir url rc=0 at=2026-12-02T14:50:01Z
+  local dir url rc=0 at=2099-12-02T14:50:01Z
   url=https://github.com/o/r/pull/1
   dir=$(make_case queue-failed-command)
   write_task_meta "$dir" task-a
@@ -2552,7 +2552,7 @@ test_merged_queued_pr_prints_the_merged_line_only() {
   url=https://github.com/o/r/pull/1
   dir=$(make_queued_case queue-merged "$url")
 
-  write_queue_view "$dir" OPEN false false "$(removed_event 2026-12-02T14:50:01Z failed_checks)"
+  write_queue_view "$dir" OPEN false false "$(removed_event 2099-12-02T14:50:01Z failed_checks)"
   run_queue_cycle "$dir" MERGED
   case "$(cat "$dir/watch.out")" in
     "check: $dir/home/state/task-a.check.sh: merged") ;;
@@ -2562,6 +2562,43 @@ test_merged_queued_pr_prints_the_merged_line_only() {
   assert_poll_absent "$dir/home/state" task-a
 
   pass "a queued pull request that merges prints the merged line only"
+}
+
+test_accepted_merge_with_a_failed_read_back_is_watched() {
+  local dir url rc=0 at=2099-12-02T14:50:01Z
+  url=https://github.com/o/r/pull/1
+  dir=$(make_case queue-unread-outcome)
+  write_task_meta "$dir" task-a
+  set +e
+  FM_TEST_GH_GRAPHQL_STATE=OPEN FM_TEST_GH_GRAPHQL_MERGED=false \
+    FM_TEST_GH_GRAPHQL_QUEUED=unreadable FM_TEST_GH_MERGE_STATE=open \
+    run_merge_entry "$dir" task-a "$url" > "$dir/merge.out" 2> "$dir/merge.err"
+  rc=$?
+  set -e
+  [ "$rc" -eq 1 ] || fail "unread outcome: unexpected exit $rc: $(cat "$dir/merge.err")"
+
+  write_queue_view "$dir" OPEN false false "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_removed "$dir" "$url" "$at" failed_checks "accepted request with an unread outcome"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "an already reported removal after an unread outcome"
+
+  pass "an accepted merge request is watched even when its outcome cannot be read back"
+}
+
+test_merge_queue_removal_before_the_request_is_silent() {
+  local dir url
+  url=https://github.com/o/r/pull/1
+  dir=$(make_queued_case queue-earlier-removal "$url")
+
+  write_queue_view "$dir" OPEN false false "$(removed_event 2000-01-01T00:00:00Z failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "a removal older than the merge request"
+  write_queue_view "$dir" OPEN false false "$(removed_event 2099-12-02T14:50:01Z failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_removed "$dir" "$url" 2099-12-02T14:50:01Z failed_checks "a removal newer than the merge request"
+
+  pass "only a merge queue removal newer than the merge request wakes"
 }
 
 test_merged_poll_row_carries_the_merge_authority() {
@@ -3147,6 +3184,8 @@ test_merge_queue_watch_stays_silent_without_a_removal
 test_merge_queue_watch_lookup_error_is_silent
 test_merged_queued_pr_prints_the_merged_line_only
 test_failed_merge_command_on_a_queued_pr_is_watched
+test_accepted_merge_with_a_failed_read_back_is_watched
+test_merge_queue_removal_before_the_request_is_silent
 test_authority_persistence_refuses_rebound_metadata
 test_authority_persists_before_control_unlock
 test_teardown_cannot_race_authority_consumption
