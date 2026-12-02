@@ -58,6 +58,7 @@ This index names each home file's purpose and the owner to read before relying o
 | `state/<id>.reconcile-nudged` | last inventory-reconcile nudge to a secondmate | [`bin/fm-secondmate-reconcile.sh`](../bin/fm-secondmate-reconcile.sh) |
 | `state/<id>.check.sh`, `state/<id>.check-trust` | watcher slow poll and its custom-check binding | [`bin/fm-watch.sh`](../bin/fm-watch.sh), [`bin/fm-check-register.sh`](../bin/fm-check-register.sh) |
 | `state/<id>.pr-poll`, `.pr-poll-registration`, `.pr-poll-retirement`, `.pr-poll-merge-notified` | PR merge poll data, provenance, retirement receipt, delivered outcome | [`bin/fm-pr-lib.sh`](../bin/fm-pr-lib.sh), [`bin/fm-merge-outcome-lib.sh`](../bin/fm-merge-outcome-lib.sh) |
+| `state/<id>.pr-merge-queue` | pull request this home put in a merge queue, and its last reported removal | [`bin/fm-pr-lib.sh`](../bin/fm-pr-lib.sh), [`bin/fm-pr-queue-poll.sh`](../bin/fm-pr-queue-poll.sh) |
 | `state/<id>.merge-authority` | accepted firstmate merge request | [`bin/fm-merge-authority-lib.sh`](../bin/fm-merge-authority-lib.sh) |
 | `state/<id>.validation-receipt` | validated head bound to its no-mistakes run | [`bin/fm-validation-receipt-lib.sh`](../bin/fm-validation-receipt-lib.sh) |
 | `state/branch-orphans` | merged head branches a merge could not delete | [`bin/fm-branch-orphan-lib.sh`](../bin/fm-branch-orphan-lib.sh), [`bin/fm-branch-orphans.sh`](../bin/fm-branch-orphans.sh) |

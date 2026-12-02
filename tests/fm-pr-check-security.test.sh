@@ -135,6 +135,19 @@ SH
   cat > "$fakebin/gh" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FM_TEST_GH_LOG"
+# The merge-queue watch's timeline read: the case's GraphQL answer, filtered by
+# the real jq through the caller's own --jq program, as gh does.
+case "$*" in
+  *timelineItems*)
+    filter=
+    while [ "$#" -gt 0 ]; do
+      [ "$1" != --jq ] || filter=$2
+      shift
+    done
+    "$FM_TEST_REAL_JQ" -r "$filter" "$FM_TEST_GH_QUEUE_JSON"
+    exit "${FM_TEST_GH_QUEUE_RC:-0}"
+    ;;
+esac
 # The merge's leak check reads a clean pull request whose one commit is the head.
 case "${1:-} ${2:-}" in
   "pr diff") exit 0 ;;
@@ -173,7 +186,7 @@ case "${1:-} ${2:-}" in
     ;;
   "pr merge")
     [ -z "${FM_TEST_GH_MERGE_HOOK:-}" ] || "$FM_TEST_GH_MERGE_HOOK"
-    exit 0
+    exit "${FM_TEST_GH_MERGE_RC:-0}"
     ;;
 esac
 case " $* " in
@@ -1404,6 +1417,7 @@ test_teardown_removes_poll_artifacts() {
   printf 'data\n' > "$dir/home/state/task-a.pr-poll"
   printf 'registration\n' > "$dir/home/state/task-a.pr-poll-registration"
   printf 'trust\n' > "$dir/home/state/task-a.check-trust"
+  printf 'queue\n' > "$dir/home/state/task-a.pr-merge-queue"
   cat > "$fakebin/tmux" <<'SH'
 #!/usr/bin/env bash
 exit 0
@@ -1418,6 +1432,7 @@ SH
   [ ! -e "$dir/home/state/task-a.pr-poll" ] || fail "teardown left the sidecar"
   [ ! -e "$dir/home/state/task-a.pr-poll-registration" ] || fail "teardown left the PR poll registration"
   [ ! -e "$dir/home/state/task-a.check-trust" ] || fail "teardown left the custom check registration"
+  [ ! -e "$dir/home/state/task-a.pr-merge-queue" ] || fail "teardown left the merge queue record"
 
   dir=$(make_case teardown-retirement-receipt)
   fakebin="$dir/fakebin"
@@ -2389,6 +2404,166 @@ queue_merge() {  # <dir> <url>
     || fail "the accepted queued merge did not persist its authority"
 }
 
+removed_event() {  # <time> <reason>
+  printf '{"__typename":"RemovedFromMergeQueueEvent","createdAt":"%s","reason":"%s"}' "$1" "$2"
+}
+
+ADDED_EVENT='{"__typename":"AddedToMergeQueueEvent"}'
+
+write_queue_view() {  # <dir> <state> <merged> <queued> <newest-queue-event-json>
+  printf '{"data":{"repository":{"pullRequest":{"state":"%s","merged":%s,"isInMergeQueue":%s,"timelineItems":{"nodes":[%s]}}}}}\n' \
+    "$2" "$3" "$4" "$5" > "$1/queue.json"
+}
+
+# One watcher cycle over a task's merge poll, then a control check that ends the
+# cycle when the poll stayed silent. Leaves the delivered wake in watch.out.
+run_queue_cycle() {  # <dir> [<pr-state-the-merge-poll-reads>]
+  local dir=$1 rc=0
+  [ -f "$dir/home/state/z-stop.check.sh" ] || add_stop_custom_check "$dir"
+  rm -f "$dir/home/state/.last-check"
+  set +e
+  FM_TEST_GH_STATE=${2:-OPEN} FM_TEST_GH_QUEUE_JSON="$dir/queue.json" \
+    FM_TEST_REAL_JQ="$REAL_JQ" FM_TEST_CHECK_TIMEOUT=5 \
+    run_watcher_bounded "$dir/home" "$dir/fakebin" > "$dir/watch.out" 2> "$dir/watch.err"
+  rc=$?
+  set -e
+  [ "$rc" -eq 0 ] || fail "merge queue watcher cycle failed: $(cat "$dir/watch.err")"
+  ack_watcher_cycle "$dir/home/state" || fail "merge queue wake acknowledgement failed"
+}
+
+assert_queue_cycle_silent() {  # <dir> <label>
+  case "$(cat "$1/watch.out")" in
+    check:*z-stop.check.sh:*stop-cycle) ;;
+    *) fail "$2: the merge poll woke: $(cat "$1/watch.out")" ;;
+  esac
+}
+
+assert_queue_cycle_removed() {  # <dir> <url> <time> <reason> <label>
+  [ "$(cat "$1/watch.out")" = "check: $1/home/state/task-a.check.sh: merge-queue-removed $2 at=$3 reason=$4" ] \
+    || fail "$5: unexpected wake: $(cat "$1/watch.out")"
+}
+
+make_queued_case() {  # <name> <url> ; prints the case directory
+  local dir
+  dir=$(make_case "$1")
+  write_task_meta "$dir" task-a
+  run_check_entry "$dir" task-a "$2" >/dev/null 2> "$dir/seed.err" \
+    || fail "$1: could not arm the merge poll"
+  queue_merge "$dir" "$2"
+  printf '%s\n' "$dir"
+}
+
+test_merge_queue_removal_wakes_once_per_removal() {
+  local dir url first=2026-12-02T14:50:01Z second=2026-12-02T16:10:00Z
+  url=https://github.com/o/r/pull/1
+  dir=$(make_queued_case queue-removal "$url")
+
+  write_queue_view "$dir" OPEN false false "$(removed_event "$first" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_removed "$dir" "$url" "$first" failed_checks "first removal"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "an already reported removal"
+  [ -f "$dir/home/state/task-a.check.sh" ] || fail "a removal retired the merge poll"
+
+  write_queue_view "$dir" OPEN false true "$ADDED_EVENT"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "a re-queued pull request"
+  write_queue_view "$dir" CLOSED false false "$(removed_event "$second" 'closed by a reviewer')"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_removed "$dir" "$url" "$second" 'closed by a reviewer' "second removal"
+
+  pass "a pull request removed from the merge queue wakes once per removal with the reason"
+}
+
+test_merge_queue_watch_stays_silent_without_a_removal() {
+  local dir url at=2026-12-02T14:50:01Z
+  url=https://github.com/o/r/pull/1
+  dir=$(make_queued_case queue-silent "$url")
+
+  write_queue_view "$dir" OPEN false true "$ADDED_EVENT"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "still queued"
+  write_queue_view "$dir" OPEN false true "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "queued again with the timeline behind"
+  write_queue_view "$dir" OPEN false false "$ADDED_EVENT"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "no removal event yet"
+  write_queue_view "$dir" OPEN false false "$(removed_event "$at" merged)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "removed because it merged"
+  write_queue_view "$dir" MERGED true false "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "merged between the two reads"
+  write_queue_view "$dir" OPEN false null "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "unknown queue state"
+  write_queue_view "$dir" SOMETHING false false "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "unknown pull request state"
+
+  dir=$(make_case queue-never-queued)
+  write_task_meta "$dir" task-a
+  run_check_entry "$dir" task-a "$url" >/dev/null 2> "$dir/seed.err" \
+    || fail "never queued: could not arm the merge poll"
+  write_queue_view "$dir" OPEN false false "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "a pull request this home never queued"
+
+  pass "the merge queue watch is silent while queued, on merge, on unknown values, and unqueued by this home"
+}
+
+test_merge_queue_watch_lookup_error_is_silent() {
+  local dir url at=2026-12-02T14:50:01Z
+  url=https://github.com/o/r/pull/1
+  dir=$(make_queued_case queue-lookup-error "$url")
+
+  write_queue_view "$dir" OPEN false false "$(removed_event "$at" failed_checks)"
+  FM_TEST_GH_QUEUE_RC=1 run_queue_cycle "$dir"
+  assert_queue_cycle_silent "$dir" "failed lookup"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_removed "$dir" "$url" "$at" failed_checks "lookup recovered"
+
+  pass "a failed merge queue lookup is never read as a removal"
+}
+
+test_failed_merge_command_on_a_queued_pr_is_watched() {
+  local dir url rc=0 at=2026-12-02T14:50:01Z
+  url=https://github.com/o/r/pull/1
+  dir=$(make_case queue-failed-command)
+  write_task_meta "$dir" task-a
+  set +e
+  FM_TEST_GH_MERGE_RC=1 FM_TEST_GH_GRAPHQL_STATE=OPEN FM_TEST_GH_GRAPHQL_MERGED=false \
+    FM_TEST_GH_GRAPHQL_QUEUED=true \
+    run_merge_entry "$dir" task-a "$url" > "$dir/merge.out" 2> "$dir/merge.err"
+  rc=$?
+  set -e
+  [ "$rc" -eq 1 ] || fail "failed merge command: unexpected exit $rc: $(cat "$dir/merge.err")"
+
+  write_queue_view "$dir" OPEN false false "$(removed_event "$at" failed_checks)"
+  run_queue_cycle "$dir"
+  assert_queue_cycle_removed "$dir" "$url" "$at" failed_checks "queued despite a failed merge command"
+
+  pass "a pull request read back as queued after a failed merge command is still watched"
+}
+
+test_merged_queued_pr_prints_the_merged_line_only() {
+  local dir url
+  url=https://github.com/o/r/pull/1
+  dir=$(make_queued_case queue-merged "$url")
+
+  write_queue_view "$dir" OPEN false false "$(removed_event 2026-12-02T14:50:01Z failed_checks)"
+  run_queue_cycle "$dir" MERGED
+  case "$(cat "$dir/watch.out")" in
+    "check: $dir/home/state/task-a.check.sh: merged") ;;
+    *) fail "merged queued pull request woke with: $(cat "$dir/watch.out")" ;;
+  esac
+  assert_no_grep timelineItems "$dir/gh.log" "a merged pull request was still asked about its queue"
+  assert_poll_absent "$dir/home/state" task-a
+
+  pass "a queued pull request that merges prints the merged line only"
+}
+
 test_merged_poll_row_carries_the_merge_authority() {
   local dir state url expected posture
   url=https://github.com/o/r/pull/1
@@ -2967,6 +3142,11 @@ test_merged_poll_retries_a_failed_upward_report
 test_self_merge_and_poll_publish_one_outcome
 test_merged_poll_row_carries_the_merge_authority
 test_merged_poll_row_names_no_authority_when_no_record_grants_one
+test_merge_queue_removal_wakes_once_per_removal
+test_merge_queue_watch_stays_silent_without_a_removal
+test_merge_queue_watch_lookup_error_is_silent
+test_merged_queued_pr_prints_the_merged_line_only
+test_failed_merge_command_on_a_queued_pr_is_watched
 test_authority_persistence_refuses_rebound_metadata
 test_authority_persists_before_control_unlock
 test_teardown_cannot_race_authority_consumption

@@ -147,6 +147,10 @@
 # repository, which re-verifies every condition live before deleting anything;
 # that sweep is bounded to recorded branches and never enumerates the remote.
 #
+# A GitHub pull request read back as in the merge queue, merged by neither this
+# run nor yet by the queue, is recorded so the watcher also wakes if it leaves
+# the queue without merging; bin/fm-pr-queue-poll.sh owns that check.
+#
 # After a confirmed merge, bin/fm-main-ci.sh arms a watch on the base branch's
 # own CI run for the merge commit; that script's header owns the watch.
 #
@@ -889,6 +893,17 @@ github_read_outcome() {
   return 1
 }
 
+# Record that this merge run left the pull request in the merge queue, so the
+# watcher reports a later removal (bin/fm-pr-lib.sh owns the record). A failed
+# write never fails an accepted merge request, but it is reported because that
+# removal would otherwise go unnoticed.
+github_watch_merge_queue() {
+  fm_pr_queue_record_write "$STATE" "$ID" "$PROVIDER" "$PR_HOST" "$PR_PATH" "$PR_NUMBER" - \
+    && return 0
+  printf 'actionable: %s is in the merge queue but the queue watch could not be recorded; a removal from the queue will not be reported\n' \
+    "$URL" >&2
+}
+
 # Read the effective merge-queue method for the observed base branch. The four
 # situations the refusal has to keep apart - no queue rule, a rules response
 # that could not be read, several rules that disagree, and a rule whose method
@@ -1589,6 +1604,7 @@ case "$PROVIDER" in
         else
           printf 'actionable: the merge command for %s failed, but the pull request reads back as state=%s, merged=%s, isInMergeQueue=%s\n' \
             "$URL" "$FM_PR_GITHUB_STATE" "$FM_PR_GITHUB_MERGED" "$FM_PR_GITHUB_QUEUED" >&2
+          [ "$FM_PR_GITHUB_QUEUED" != true ] || github_watch_merge_queue
         fi
       fi
       exit "$merge_status"
@@ -1603,6 +1619,7 @@ case "$PROVIDER" in
     elif [ "$FM_PR_GITHUB_QUEUED" = true ]; then
       printf 'verified: %s is queued (state=%s, merged=%s, isInMergeQueue=%s)\n' \
         "$URL" "$FM_PR_GITHUB_STATE" "$FM_PR_GITHUB_MERGED" "$FM_PR_GITHUB_QUEUED"
+      github_watch_merge_queue
       exit 0
     else
       github_report_forge_output "$merge_output"
