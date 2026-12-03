@@ -41,6 +41,14 @@ Inspect the pane to identify which dialog is on screen, and report it rather tha
 A launch under `config/claude-permission-mode=auto` never meets the bypass confirmation, because it does not request bypass mode: on 2.1.269 `claude --permission-mode auto` reached the composer directly with the footer `⏵⏵ auto mode on (shift+tab to cycle)`, so a captain who refuses the bypass dialog selects `auto` there instead of accepting it.
 The workspace-trust dialog is unaffected by the permission mode and still needs the pre-registration above.
 
+## Dangerous-removal prompt
+
+A worker running under bypass permissions can still stall on a command prompt reading "Claude Code can't be sure it read this command the way the shell will, so it can't rule out a dangerous removal", with `1. Yes` preselected and the footer `Esc to cancel` (observed 2026-12-03 on a background subagent's Bash command that used zsh parameter expansion).
+Unlike the three dialogs above, Enter ACCEPTS this prompt, so read the full command shown in the pane before answering.
+Send Enter only when that command is within the task's instructions, through `../../../../../bin/fm-send.sh <id> --key Enter`.
+Otherwise interrupt the worker through `../../../../../bin/fm-control.sh <id> interrupt`.
+Those two scripts own the key and interrupt mechanics.
+
 ## Composer ghost
 
 Completed turns can render dim predicted text inside an empty composer, indistinguishable in plain `tmux capture-pane`.
