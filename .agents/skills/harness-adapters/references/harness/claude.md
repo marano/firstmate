@@ -45,8 +45,8 @@ The workspace-trust dialog is unaffected by the permission mode and still needs 
 
 A worker running under bypass permissions can still stall on a command prompt reading "Claude Code can't be sure it read this command the way the shell will, so it can't rule out a dangerous removal", with `1. Yes` preselected and the footer `Esc to cancel` (observed 2026-12-03 on a background subagent's Bash command that used zsh parameter expansion).
 Unlike the three dialogs above, Enter ACCEPTS this prompt, so read the full command shown in the pane before answering.
-Send Enter only when that command is within the task's instructions, through `../../../../../bin/fm-send.sh <id> --key Enter`.
-Otherwise interrupt the worker through `../../../../../bin/fm-control.sh <id> interrupt`.
+Send Enter only when that command is within the task's instructions, through `../../../bin/fm-send.sh <id> --key Enter`.
+Otherwise interrupt the worker through `../../../bin/fm-control.sh <id> interrupt`.
 Those two scripts own the key and interrupt mechanics.
 
 ## Composer ghost
