@@ -1,0 +1,33 @@
+schema: fm-bearings.v1
+home: tmp.3n4x2eHCzi/home
+generated: "2026-12-07T15:43:19Z"
+prs: "not_requested (run: /bearings include PRs)"
+in_flight: []
+secondmates[1]{id,state,doing,provenance,freshness,age_seconds,contradiction,reason}:
+  mate,externally_held,"mate-call: captain picks; mate-open-call: captain picks",structured-home,fresh,0,false,"-"
+secondmate_reconcile[1]{id,spawn_gen,host,kind,ids}:
+  mate,null,null,null,"[]"
+decisions_open: []
+landed[1]{id,what,artifact,owner}:
+  later-work,Later finished work,"-",(main)
+gates[10]{id,title,blocked_by,reason,owner,filed}:
+  still-open,Still open work,"-","-",(main),2026-12-07
+  pick-route,Choose the rollout route,upstream-fix,"blocked-by upstream-fix: captain picks",(main),2026-12-07
+  mixed-call,Mixed edges call,"upstream-fix,still-open","blocked-by upstream-fix,still-open: capt…",(main),2026-12-07
+  open-call,Open edge call,still-open,"blocked-by still-open: captain picks",(main),2026-12-07
+  follow-up,Follow-up work,upstream-fix,"-",(main),2026-12-07
+  later-call,Dated call,gone-by-rm,"blocked-by gone-by-rm: revisit",(main),2026-12-07
+  rm-call,Call after removed blocker,gone-by-rm,"blocked-by gone-by-rm: captain picks",(main),2026-12-07
+  mate-call,Mate call,mate-trimmed,"blocked-by mate-trimmed: captain picks",mate,null
+  mate-open-call,Mate open call,mate-open,"blocked-by mate-open: captain picks",mate,null
+  mate-open,Mate open work,"-","-",mate,null
+reports: []
+recorded_prs: []
+omitted[7]{surface,reveal}:
+  backlog item bodies,"--fields bodies"
+  task paths,"--fields paths"
+  watch/steer actions,"--fields actions"
+  healthy endpoint detail,"--fields endpoints"
+  full scout-report inventory,"--all-reports"
+  "captain holds bucketed blocked, dated, or aged: 7","--all-decisions"
+  live PR discovery + checks,"--include-prs"

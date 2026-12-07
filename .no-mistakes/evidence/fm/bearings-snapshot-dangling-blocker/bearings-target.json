@@ -1,0 +1,149 @@
+{
+  "schema": "fm-bearings.v1",
+  "home": "tmp.3n4x2eHCzi/home",
+  "generated": "2026-12-07T15:43:20Z",
+  "prs": "not_requested (run: /bearings include PRs)",
+  "in_flight": [],
+  "secondmates": [
+    {
+      "id": "mate",
+      "state": "captain_decision",
+      "doing": "Mate call",
+      "provenance": "structured-home",
+      "freshness": "fresh",
+      "age_seconds": 1,
+      "contradiction": false,
+      "reason": "-"
+    }
+  ],
+  "secondmate_reconcile": [
+    {
+      "id": "mate",
+      "spawn_gen": null,
+      "host": null,
+      "kind": null,
+      "ids": []
+    }
+  ],
+  "decisions_open": [
+    {
+      "id": "pick-route",
+      "key": "pick-route",
+      "verb": "captain-hold",
+      "summary": "Choose the rollout route: captain picks",
+      "owner": "(main)"
+    },
+    {
+      "id": "rm-call",
+      "key": "rm-call",
+      "verb": "captain-hold",
+      "summary": "Call after removed blocker: captain picks",
+      "owner": "(main)"
+    },
+    {
+      "id": "mate/mate-call",
+      "key": "mate-call",
+      "verb": "captain-hold",
+      "summary": "Mate call: captain picks",
+      "owner": "mate"
+    }
+  ],
+  "landed": [
+    {
+      "id": "later-work",
+      "what": "Later finished work",
+      "artifact": "-",
+      "owner": "(main)"
+    }
+  ],
+  "gates": [
+    {
+      "id": "still-open",
+      "title": "Still open work",
+      "blocked_by": "-",
+      "reason": "-",
+      "owner": "(main)",
+      "filed": "2026-12-07"
+    },
+    {
+      "id": "mixed-call",
+      "title": "Mixed edges call",
+      "blocked_by": "still-open",
+      "reason": "blocked-by still-open: captain picks",
+      "owner": "(main)",
+      "filed": "2026-12-07"
+    },
+    {
+      "id": "open-call",
+      "title": "Open edge call",
+      "blocked_by": "still-open",
+      "reason": "blocked-by still-open: captain picks",
+      "owner": "(main)",
+      "filed": "2026-12-07"
+    },
+    {
+      "id": "follow-up",
+      "title": "Follow-up work",
+      "blocked_by": "-",
+      "reason": "-",
+      "owner": "(main)",
+      "filed": "2026-12-07"
+    },
+    {
+      "id": "later-call",
+      "title": "Dated call",
+      "blocked_by": "-",
+      "reason": "until 2027-03-01: revisit",
+      "owner": "(main)",
+      "filed": "2026-12-07"
+    },
+    {
+      "id": "mate-open-call",
+      "title": "Mate open call",
+      "blocked_by": "mate-open",
+      "reason": "blocked-by mate-open: captain picks",
+      "owner": "mate",
+      "filed": null
+    },
+    {
+      "id": "mate-open",
+      "title": "Mate open work",
+      "blocked_by": "-",
+      "reason": "-",
+      "owner": "mate",
+      "filed": null
+    }
+  ],
+  "reports": [],
+  "recorded_prs": [],
+  "omitted": [
+    {
+      "surface": "backlog item bodies",
+      "reveal": "--fields bodies"
+    },
+    {
+      "surface": "task paths",
+      "reveal": "--fields paths"
+    },
+    {
+      "surface": "watch/steer actions",
+      "reveal": "--fields actions"
+    },
+    {
+      "surface": "healthy endpoint detail",
+      "reveal": "--fields endpoints"
+    },
+    {
+      "surface": "full scout-report inventory",
+      "reveal": "--all-reports"
+    },
+    {
+      "surface": "captain holds bucketed blocked, dated, or aged: 4",
+      "reveal": "--all-decisions"
+    },
+    {
+      "surface": "live PR discovery + checks",
+      "reveal": "--include-prs"
+    }
+  ]
+}

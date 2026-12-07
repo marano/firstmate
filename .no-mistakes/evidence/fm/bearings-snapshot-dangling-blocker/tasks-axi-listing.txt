@@ -1,0 +1,33 @@
+$ tasks-axi list --fields blocked_by,hold_kind,hold_until   # main home
+count: 8
+tasks[8]{id,state,kind,repo,title,blocked_by,hold_kind,hold_until}:
+  still-open,queued,ship,sample,Still open work,none,"-","-"
+  pick-route,queued,captain,sample,Choose the rollout route,none,captain,"-"
+  mixed-call,queued,captain,sample,Mixed edges call,still-open,captain,"-"
+  open-call,queued,captain,sample,Open edge call,still-open,captain,"-"
+  follow-up,queued,ship,sample,Follow-up work,none,"-","-"
+  later-call,queued,captain,sample,Dated call,none,captain,2027-03-01
+  rm-call,queued,captain,sample,Call after removed blocker,none,captain,"-"
+  later-work,done,ship,sample,Later finished work,none,"-","-"
+help[2]:
+  - Run `tasks-axi show <id>` for full notes on a task
+  - Run `tasks-axi ready` to see unblocked queued work
+
+$ tasks-axi list --fields blocked_by,hold_kind   # secondmate home
+count: 3
+tasks[3]{id,state,kind,repo,title,blocked_by,hold_kind}:
+  mate-call,queued,captain,sample,Mate call,none,captain
+  mate-open-call,queued,captain,sample,Mate open call,mate-open,captain
+  mate-open,queued,ship,sample,Mate open work,none,"-"
+help[2]:
+  - Run `tasks-axi show <id>` for full notes on a task
+  - Run `tasks-axi ready` to see unblocked queued work
+
+$ tasks-axi ready
+count: 2
+ready[2]{id,state,kind,repo,title}:
+  still-open,queued,ship,sample,Still open work
+  follow-up,queued,ship,sample,Follow-up work
+ready_public_followups: 0 delivery-ready obligations
+help[1]:
+  - Run `tasks-axi start <id>` to dispatch one of these

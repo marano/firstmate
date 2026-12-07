@@ -1,0 +1,8 @@
+{"id":"still-open","blocked_by_ids":[],"unresolved_blocker_ids":[],"hold_bucket":null,"captain_actionable":false}
+{"id":"pick-route","blocked_by_ids":["upstream-fix"],"unresolved_blocker_ids":[],"hold_bucket":"live","captain_actionable":true}
+{"id":"mixed-call","blocked_by_ids":["upstream-fix","still-open"],"unresolved_blocker_ids":["still-open"],"hold_bucket":"blocked","captain_actionable":false}
+{"id":"open-call","blocked_by_ids":["still-open"],"unresolved_blocker_ids":["still-open"],"hold_bucket":"blocked","captain_actionable":false}
+{"id":"follow-up","blocked_by_ids":["upstream-fix"],"unresolved_blocker_ids":[],"hold_bucket":null,"captain_actionable":false}
+{"id":"later-call","blocked_by_ids":["gone-by-rm"],"unresolved_blocker_ids":[],"hold_bucket":"dated","captain_actionable":false}
+{"id":"rm-call","blocked_by_ids":["gone-by-rm"],"unresolved_blocker_ids":[],"hold_bucket":"live","captain_actionable":true}
+{"id":"later-work","blocked_by_ids":[],"unresolved_blocker_ids":[],"hold_bucket":null,"captain_actionable":false}
