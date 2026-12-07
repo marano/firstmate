@@ -341,6 +341,7 @@ write_domain_alpha_fixture() {  # <parent-home> <secondmate-home>
 
 ## Queued
 - [ ] legal-release - Release approval blocked-by: external-legal - external legal dependency (repo: sample) (kind: ship)
+- [ ] external-legal - Open upstream work (repo: sample) (kind: ship)
 
 ## Done
 EOF
@@ -784,6 +785,7 @@ test_parent_evidence_reconciles_by_verb_and_key() {
 
 ## Queued
 - [ ] legal-release - Legal release blocked-by: external-legal - legal review (repo: sample) (kind: ship)
+- [ ] external-legal - Open upstream work (repo: sample) (kind: ship)
 
 ## Done
 EOF
@@ -792,6 +794,7 @@ EOF
 
 ## Queued
 - [ ] vendor-release - Vendor release blocked-by: external-vendor - vendor review (repo: sample) (kind: ship)
+- [ ] external-vendor - Open upstream work (repo: sample) (kind: ship)
 
 ## Done
 EOF
@@ -1252,7 +1255,8 @@ test_undated_hold_phrasing_and_aging_projection() {
 
 ## Queued
 - [ ] mate-parked - Remote parked call (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
-- [ ] mate-blocked-parked - Remote blocked parked call blocked-by: missing-remote-blocker (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
+- [ ] mate-blocked-parked - Remote blocked parked call blocked-by: open-remote-blocker (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
+- [ ] open-remote-blocker - Open upstream work (repo: firstmate) (kind: ship)
 - [ ] mate-future-parked - Remote parked call for later (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-08-01)
 - [ ] mate-due-parked - Remote parked call now due (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
 - [ ] mate-due-not-required - Remote moot call now due (repo: firstmate) (kind: captain) (hold: choose a remote route) (hold-kind: captain) (hold-until: 2026-07-11)
@@ -1267,7 +1271,8 @@ EOF
 
 ## Queued
 - [ ] parked-hold - Parked style call (repo: firstmate) (kind: ship) (since 2026-07-10) (hold: not urgent) (hold-kind: captain)
-- [ ] blocked-parked - Blocked parked call blocked-by: missing-blocker (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
+- [ ] blocked-parked - Blocked parked call blocked-by: open-blocker (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
+- [ ] open-blocker - Open upstream work (repo: firstmate) (kind: ship)
 - [ ] future-parked - Parked style call for later (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-08-01)
 - [ ] due-parked - Parked style call now due (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
 - [ ] due-superseded - Superseded call now due (repo: firstmate) (kind: captain) (hold: SUPERSEDED) (hold-kind: captain) (hold-until: 2026-07-11)
@@ -1323,8 +1328,8 @@ EOF
       and (.decisions_open | any(.[]; .id == "aged-call") | not)
       and (.decisions_open | any(.[]; .id == "blocked-parked") | not)
       and (.gates | any(.[]; .id == "parked-hold") | not)
-      and (.gates | any(.[]; .id == "blocked-parked" and .blocked_by == "missing-blocker"
-                        and (.reason | startswith("blocked-by missing-blocker"))))
+      and (.gates | any(.[]; .id == "blocked-parked" and .blocked_by == "open-blocker"
+                        and (.reason | startswith("blocked-by open-blocker"))))
       and (.gates | any(.[]; .id == "future-parked" and .reason == "until 2026-08-01: parked"))
       and (.gates | any(.[]; .id == "due-parked") | not)
       and (.gates | any(.[]; .id == "due-superseded") | not)
@@ -1332,7 +1337,7 @@ EOF
       and (.gates | any(.[]; .id == "legacy-old-hold" and (.reason | startswith("held 40d"))))
       and (.gates | any(.[]; .id == "mate-parked") | not)
       and (.gates | any(.[]; .id == "mate-blocked-parked" and .owner == "aging-mate"
-                        and .blocked_by == "missing-remote-blocker"))
+                        and .blocked_by == "open-remote-blocker"))
       and (.gates | any(.[]; .id == "mate-future-parked" and .owner == "aging-mate" and .reason == "until 2026-08-01: parked"))
       and (.gates | any(.[]; .id == "mate-due-parked" and .owner == "aging-mate") | not)
       and (.gates | any(.[]; .id == "mate-due-not-required" and .owner == "aging-mate") | not)
@@ -1388,15 +1393,16 @@ test_blocked_deferred_hold_has_concrete_disclosure() {
 ## In flight
 
 ## Queued
-- [ ] only-blocked-parked - Blocked parked call blocked-by: missing-blocker (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] only-blocked-parked - Blocked parked call blocked-by: open-blocker (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] open-blocker - Open upstream work (repo: firstmate) (kind: ship)
 
 ## Done
 EOF
   fakebin=$(make_fakebin "$home")
   json=$(run "$home" "$fakebin" --json)
   printf '%s' "$json" | jq -e '
-    (.gates | any(.id == "only-blocked-parked" and .blocked_by == "missing-blocker"
-                  and (.reason | startswith("blocked-by missing-blocker"))))
+    (.gates | any(.id == "only-blocked-parked" and .blocked_by == "open-blocker"
+                  and (.reason | startswith("blocked-by open-blocker"))))
       and (.omitted | any(.surface == "captain holds bucketed blocked, dated, or aged: 1"))
   ' >/dev/null || fail "a lone blocked deferred hold lacked its concrete disclosure: $json"
   json=$(run "$home" "$fakebin" --json --all-decisions)
@@ -1414,7 +1420,8 @@ test_revealed_deferred_holds_show_their_deferral_reason() {
 ## In flight
 
 ## Queued
-- [ ] reveal-blocked - Blocked parked call blocked-by: missing-blocker-1234567890123456789012345678901234567890 (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
+- [ ] reveal-blocked - Blocked parked call blocked-by: open-blocker-1234567890123456789012345678901234567890 (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain)
+- [ ] open-blocker-1234567890123456789012345678901234567890 - Open upstream work (repo: firstmate) (kind: ship)
 - [ ] reveal-future - 1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 (repo: firstmate) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-12-01)
 - [ ] reveal-aged - Aged undated call (repo: firstmate) (kind: captain) (since 2026-06-01) (hold: choose a route) (hold-kind: captain)
   Captain hold set: 2026-06-01T00:00:00Z
@@ -1426,7 +1433,7 @@ EOF
   json=$(run "$home" "$fakebin" --json --all-decisions)
   printf '%s' "$json" | jq -e '
     (.decisions_open | any(.id == "reveal-blocked"
-      and (.summary | contains("blocked-by missing-blocker-1234567890123456789012345678901234567890"))))
+      and (.summary | contains("blocked-by open-blocker-1234567890123456789012345678901234567890"))))
   ' >/dev/null || fail "a revealed blocked hold must show its complete blocked-by identity: $json"
   printf '%s' "$json" | jq -e '
     (.decisions_open | any(.id == "reveal-future" and (.summary | contains("until 2026-12-01"))))
@@ -1448,6 +1455,31 @@ EOF
       and (.gates | any(.id == "reveal-aged"))
   ' >/dev/null || fail "the default board must keep deferred holds gated and show only the live call: $json"
   pass "revealed deferred holds display their deferral reason while live calls stay unannotated"
+}
+
+test_absent_blocker_counts_as_resolved() {
+  local home fakebin json
+  home=$(make_home absent-blocker)
+  cat > "$home/data/backlog.md" <<'EOF'
+## In flight
+
+## Queued
+- [ ] dangling-call - Dangling edge call blocked-by: trimmed-work (repo: firstmate) (kind: captain) (hold: choose a route) (hold-kind: captain)
+- [ ] open-call - Open edge call blocked-by: open-work (repo: firstmate) (kind: captain) (hold: choose a route) (hold-kind: captain)
+- [ ] done-call - Done edge call blocked-by: done-work (repo: firstmate) (kind: captain) (hold: choose a route) (hold-kind: captain)
+- [ ] open-work - Open upstream work (repo: firstmate) (kind: ship)
+
+## Done
+- [x] done-work - Landed upstream work (repo: firstmate) (kind: ship) (done 2026-07-10)
+EOF
+  fakebin=$(make_fakebin "$home")
+  json=$(run "$home" "$fakebin" --json)
+  printf '%s' "$json" | jq -e '
+    ([.decisions_open[].id] | sort) == ["dangling-call", "done-call"]
+      and (.gates | any(.id == "dangling-call" or .id == "done-call") | not)
+      and (.gates | any(.id == "open-call" and .blocked_by == "open-work"))
+  ' >/dev/null || fail "only a present, unfinished blocker may gate a captain call: $json"
+  pass "a blocker absent from the backlog counts as resolved in Captain's Call"
 }
 
 test_include_prs_is_the_only_fetch_path() {
@@ -2314,6 +2346,8 @@ test_working_captain_holds_keep_their_bucket_surfaces() {
   Captain hold set: 2026-06-01T00:00:00Z
 
 ## Queued
+- [ ] blocker-alpha-123456789012345678901234567890 - Open upstream work (repo: sample) (kind: ship)
+- [ ] blocker-beta-123456789012345678901234567890 - Open upstream work (repo: sample) (kind: ship)
 
 ## Done
 EOF
@@ -2827,9 +2861,9 @@ EOF
   mv "$ha/data/backlog.next" "$ha/data/backlog.md"
   json=$(run "$home" "$fakebin" --json)
   printf '%s' "$json" | jq -e '
-    (.decisions_open | any(.id == "home-assistant/captain-run") | not)
-      and (.gates | any(.id == "captain-run" and .owner == "home-assistant" and .blocked_by == "missing"))
-  ' >/dev/null || fail "a missing Home Assistant blocker was treated as Done: $json"
+    ([.decisions_open[] | select(.id == "home-assistant/captain-run")] | length) == 1
+      and (.gates | any(.id == "captain-run" and .owner == "home-assistant") | not)
+  ' >/dev/null || fail "a Home Assistant blocker absent from the backlog stayed open: $json"
 
   sed 's/(kind: program)/(kind: mystery)/' "$hibit/data/backlog.md" > "$hibit/data/backlog.next"
   mv "$hibit/data/backlog.next" "$hibit/data/backlog.md"
@@ -3489,6 +3523,7 @@ test_promoted_scout_row_with_merged_pr_is_landed
 test_collapsed_captain_call_deferral_and_landed
 test_undated_hold_phrasing_and_aging_projection
 test_blocked_deferred_hold_has_concrete_disclosure
+test_absent_blocker_counts_as_resolved
 test_revealed_deferred_holds_show_their_deferral_reason
 test_pr_repository_cap_and_expansion
 test_per_repository_pr_cap_is_disclosed
