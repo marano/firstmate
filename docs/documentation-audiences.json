@@ -224,6 +224,10 @@
       "audience": "agent-runtime"
     },
     {
+      "path": ".agents/skills/bearings/references/board.md",
+      "audience": "agent-runtime"
+    },
+    {
       "path": ".agents/skills/bootstrap-diagnostics/SKILL.md",
       "audience": "agent-runtime"
     },
