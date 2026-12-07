@@ -324,6 +324,8 @@ test_hold_buckets_are_total_and_text_blind() {
   Captain hold set: 2026-07-20T00:00:00Z
   SUPERSEDED - kept only to prove prose never classifies.
 - [ ] upstream-work - Land the upstream change (repo: sample) (kind: ship)
+- [ ] dangling-hold - Dangling edge call blocked-by: trimmed-work (repo: sample) (kind: captain) (hold: choose a route) (hold-kind: captain)
+  Captain hold set: 2026-07-20T00:00:00Z
 
 ## Done
 EOF
@@ -331,7 +333,7 @@ EOF
   out=$(PATH="$fakebin:$PATH" FM_HOME="$home" FM_DATA_OVERRIDE="$home/data"     FM_SNAPSHOT_NOW=2026-07-25T00:00:00Z "$SNAPSHOT" --json)
   printf '%s' "$out" | jq -e '
     [.backlog.records[] | select(.structured and .hold_kind == "captain")]
-    | length == 7
+    | length == 8
       and all(.hold_bucket as $bucket
               | ["live", "blocked", "dated", "aged"] | index($bucket) != null)
   ' >/dev/null || fail "every captain hold must land in exactly one structured bucket: $out"
@@ -341,6 +343,13 @@ EOF
       and ([.backlog.records[] | select(.id == "aged-hold")][0].hold_bucket == "aged")
       and ([.backlog.records[] | select(.id == "live-hold")][0].hold_bucket == "live")
   ' >/dev/null || fail "structured fields did not drive the bucket assignment: $out"
+  printf '%s' "$out" | jq -e '
+    [.backlog.records[] | select(.id == "dangling-hold")][0]
+    | .blocked_by_ids == ["trimmed-work"]
+      and .unresolved_blocker_ids == []
+      and .hold_bucket == "live"
+      and .captain_actionable == true
+  ' >/dev/null || fail "a hold whose only blocker is absent from the backlog must be live: $out"
   printf '%s' "$out" | jq -e '
     ([.backlog.records[] | select(.id == "opposite-word")][0]) as $opposite
     | ([.backlog.records[] | select(.id == "marker-prose")][0]) as $prose
@@ -507,9 +516,9 @@ EOF
   printf '%s' "$out" | jq -e '
     .backlog.records[] | select(.id == "captain-run")
     | .blocked_by_ids == ["worker", "missing"]
-      and .unresolved_blocker_ids == ["missing"]
-      and .captain_actionable == false
-  ' >/dev/null || fail "a missing blocker was incorrectly treated as resolved: $out"
+      and .unresolved_blocker_ids == []
+      and .captain_actionable == true
+  ' >/dev/null || fail "a blocker absent from the backlog did not resolve: $out"
   pass "backlog normalization preserves strict roles and resolves every blocker compatibly"
 }
 
