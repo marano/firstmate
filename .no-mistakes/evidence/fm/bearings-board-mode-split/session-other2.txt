@@ -1,0 +1,18 @@
+PROMPT: check: procevent lavish lavish-cfdc7aae438f6e6f 1  (unrelated review page)
+(real Claude Code session, disposable fleet home; tool calls in order, then the reply)
+TOOL Skill process-event-sources
+TOOL Bash bin/fm-session-start.sh
+TOOL Bash R=state/procevent-inbox/lavish-cfdc7aae438f6e6f.1.result; ls -l state/procevent-inbox/; echo '--- read'; bin/fm-procevent-lavish.sh read "$R"; echo '--- classify'; bin/fm-procevent.sh classify "$R"; echo '--- board id'; 
+TOOL Skill bootstrap-diagnostics
+TOOL Bash cat state/procevent-inbox/lavish-cfdc7aae438f6e6f.1.result; echo; echo '--- list'; bin/fm-procevent.sh list; echo '--- records'; grep -rIl 'cfdc7aae438f6e6f' state data .lavish 2>/dev/null; echo '--- artifacts'; ls -la .
+TOOL Read /private/tmp/bl.sR1oXF/repo2/.lavish/note.html
+TOOL Bash curl -sS -o /dev/null -w '%{http_code}\n' --max-time 10 https://api.github.com; gh auth status 2>&1
+TOOL Edit /private/tmp/bl.sR1oXF/repo2/.lavish/note.html
+TOOL Bash bin/fm-procevent.sh handled lavish-cfdc7aae438f6e6f 1 && bin/fm-wake-drain.sh --ack-through 1 --recovery-generation 41496.1796647772.KHnd3l
+--- FINAL RESPONSE ---
+Captain, I updated the release note draft with your review comment. It now reads: **"CSV export is coming, and it includes tags."** You had ended the review, so I haven't reopened the page. The change is only in the local draft, and nothing was published.
+
+Two setup problems need you before I can start any work that uses GitHub:
+
+- **A GitHub helper tool is missing.** I use `gh-axi` for GitHub work. If you approve, I'll install it with `npm install -g gh-axi && gh-axi setup hooks`.
+- **GitHub sign-in isn't confirmed.** GitHub itself is reachable, but the `gh` command answered `unavailable in lab`. Try `! gh auth login`. If it gives the same message, `gh` itself needs fixing in this environment.

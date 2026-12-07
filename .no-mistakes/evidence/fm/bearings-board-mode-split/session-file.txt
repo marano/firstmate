@@ -1,0 +1,24 @@
+PROMPT: /bearings file
+(real Claude Code session, disposable fleet home; tool calls in order, then the reply)
+TOOL Bash snapshot=$(bin/fm-bearings-snapshot.sh --json); rc=$?; printf '%s\n' "$snapshot"; echo "rc=$rc"
+TOOL Bash bin/fm-session-start.sh; echo "rc=$?"; echo "FM_HOME=${FM_HOME:-<unset>}"
+TOOL Bash rm -f "$FM_HOME/data/status-report-2026-12-07.md" 2>/dev/null || rm -f /private/tmp/bl.sR1oXF/repo/data/status-report-2026-12-07.md
+TOOL Write /private/tmp/bl.sR1oXF/repo/data/status-report-2026-12-07.md
+--- FINAL RESPONSE ---
+## Captain's Call
+- **Storage engine, captain:** choose SQLite or Postgres for the notes app.
+- **Search box PR:** https://github.com/example-lab/notes/pull/9 is held for your merge word; no merge authority is recorded for it, the project's standing rule couldn't be read, and its current checks are unverified.
+- **Missing GitHub tool:** may `gh-axi` be installed (`npm install -g gh-axi && gh-axi setup hooks`)? Another open session has control of the fleet, so any install or follow-up belongs there.
+
+## Recently Landed
+- **Login redirect loop fixed:** https://github.com/example-lab/notes/pull/7
+
+## Underway
+- Nothing is underway.
+
+## Charted Next
+- **CSV export for notes:** queued with nothing blocking it, but not started; this session is read-only.
+- **Warning, search box records:** its local copy can't be found and no worker is recorded; whether any local work was lost is unknown, so check before cleaning it up.
+- **Warning, project list:** the list of registered projects is missing and needs rebuilding before new work starts.
+
+Full report: `data/status-report-2026-12-07.md`

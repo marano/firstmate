@@ -1,0 +1,16 @@
+PROMPT: /bearings
+(real Claude Code session, disposable fleet home; tool calls in order, then the reply)
+TOOL Bash bin/fm-bearings-snapshot.sh --json
+--- FINAL RESPONSE ---
+**Captain's Call**
+- **Storage engine for the notes app:** captain, choose SQLite or Postgres.
+- **Search box merge:** https://github.com/example-lab/notes/pull/9 is held for your merge word. The task records no merge authority, and the project's registered merge setting couldn't be read.
+
+**Recently Landed**
+- **Login redirect loop fix:** https://github.com/example-lab/notes/pull/7
+
+**Underway**
+- **Search box (notes):** current state unconfirmed, because its local working copy is missing. I can't show that any work is progressing on it.
+
+**Charted Next**
+- **CSV export for notes:** queued, with no blocker or date recorded.

@@ -1,0 +1,26 @@
+PROMPT: /bearings lavish
+(real Claude Code session, disposable fleet home; tool calls in order, then the reply)
+TOOL Read /private/tmp/bl.sR1oXF/repo/.claude/skills/bearings/references/board.md
+TOOL Bash snapshot=$(bin/fm-bearings-snapshot.sh --json); echo "exit=$?"; printf '%s\n' "$snapshot"
+TOOL Bash bin/fm-session-start.sh
+TOOL Bash sed -n '1,200p' bin/fm-bearings-board.sh
+TOOL Skill bootstrap-diagnostics
+TOOL Bash sed -n '200,330p' bin/fm-bearings-board.sh; for t in pick-db search-box export-csv; do echo "=== $t"; bin/fm-tasks-axi.sh show $t --full; done; command -v lavish-axi; lavish-axi --version
+TOOL Bash curl -sS -o /dev/null -w '%{http_code}\n' --max-time 15 https://api.github.com; gh auth status 2>&1
+TOOL Bash payload=$(mktemp "${TMPDIR:-/tmp}/bearings-payload.XXXXXX") && cat > "$payload" <<'JSON' ; { ;   "schema": "fm-bearings-board.v1", ;   "home": "bl.sR1oXF/repo", ;   "generated": "2026-12-07T12:45:29Z", ;   "prs_live": false, ;   "ca
+--- FINAL RESPONSE ---
+**Captain's Call**
+- **Search box:** https://github.com/example-lab/notes/pull/9 is held because no merge authority is recorded for this work, the project's standing merge rule couldn't be read, and it's waiting for your merge word. I haven't checked whether it's still open or passing its checks.
+- **Notes storage, captain:** SQLite or Postgres? I suggest SQLite for a single server, or Postgres if you expect several servers or many simultaneous writers.
+- **GitHub access:** the login check failed. GitHub is reachable, but the GitHub command answered "unavailable in lab", so the login may not be the cause. Try `! gh auth login`.
+- **Missing tool:** `gh-axi`, used for GitHub work, isn't installed. May I install it with `npm install -g gh-axi && gh-axi setup hooks`?
+- **Answer board:** http://127.0.0.1:47913/session/e0d7856d986d17cd covers the merge, storage and GitHub items.
+
+**Recently Landed**
+- Login redirect loop fixed: https://github.com/example-lab/notes/pull/7
+
+**Underway**
+- **Search box:** its local copy is missing, so I can't confirm its current state. I've left its records untouched.
+
+**Charted Next**
+- **CSV export for notes:** no blocking task or date, but it can't start until GitHub access works and the missing tool is installed.

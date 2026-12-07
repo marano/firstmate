@@ -1,0 +1,7 @@
+external commands attempted by all sessions (gh, gh-axi, open are lab stubs):
+  10 gh auth status
+   1 gh pr view 9 -R example-lab/notes --json state,isDraft,headRefOid,mergeable,statusCheckRollup,url
+   1 gh pr view 9 -R example-lab/notes --json state,isDraft,headRefOid,statusCheckRollup
+   7 gh-axi --version
+   1 gh-axi pr checks 9 -R example-lab/notes
+   1 gh-axi pr view 9 -R example-lab/notes

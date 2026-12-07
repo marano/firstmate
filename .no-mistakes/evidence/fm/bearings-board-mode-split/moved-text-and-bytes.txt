@@ -1,0 +1,7 @@
+== old 'Lavish board mode' section (base 8f6771f2) vs references/board.md section (target) ==
+IDENTICAL: no line of the moved text differs
+
+== bytes loaded by the skill body ==
+base SKILL.md      25480
+target SKILL.md    17061
+target board.md    9189 (read only for lavish / board wake)

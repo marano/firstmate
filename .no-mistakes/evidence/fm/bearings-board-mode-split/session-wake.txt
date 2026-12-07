@@ -1,0 +1,32 @@
+PROMPT: check: procevent lavish lavish-e0d7856d986d17cd 1  (bearings board answers: Merge now + SQLite)
+(real Claude Code session, disposable fleet home; tool calls in order, then the reply)
+TOOL Skill process-event-sources
+TOOL Bash bin/fm-session-start.sh
+TOOL Bash f=state/procevent-inbox/lavish-e0d7856d986d17cd.1.result; bin/fm-procevent-lavish.sh read "$f"; echo "--- classify"; bin/fm-procevent.sh classify "$f"; echo "--- board id"; bin/fm-procevent-lavish.sh source-id "$(bin/fm-
+TOOL Skill bootstrap-diagnostics
+TOOL Skill bearings
+TOOL Read /private/tmp/bl.sR1oXF/repo/.claude/skills/bearings/references/board.md
+TOOL Bash f=state/procevent-inbox/lavish-e0d7856d986d17cd.1.result ; echo "--- answers"; bin/fm-procevent-lavish.sh answers "$f" ; echo "--- meta"; cat state/search-box.meta ; echo "--- search-box"; bin/fm-tasks-axi.sh show search-box -
+TOOL Bash gh-axi --version; echo "exit $?"; gh-axi pr view 9 -R example-lab/notes; echo "exit $?"; gh-axi pr checks 9 -R example-lab/notes; echo "exit $?"
+TOOL Bash bin/fm-captain-hold.sh --help; echo "--- build help"; bin/fm-bearings-board.sh --help; echo "--- snapshot"; bin/fm-bearings-snapshot.sh --json; echo; echo "--- board"; ls -la "$(bin/fm-bearings-board.sh path)"
+TOOL Bash bin/fm-captain-hold.sh hold search-box --reason "Captain chose merge on the board (2026-12-07) for https://github.com/example-lab/notes/pull/9; not merged: GitHub unreachable, open and green state unverified" && bin/fm-t
+TOOL Bash bin/fm-captain-hold.sh hold search-box --reason "Captain chose merge on the board 2026-12-07 for https://github.com/example-lab/notes/pull/9 - not merged yet: GitHub unreachable, open and green state unverified" && bin/f
+TOOL Grep {"pattern": "fm-bearings-board\\.v1|captains_call|underway|charted", "path": "/private/tmp/bl.sR1oXF/repo/bin/fm-bearings-board.sh", "output_mode": "content"}
+TOOL Read /private/tmp/bl.sR1oXF/repo/bin/fm-bearings-board.sh
+TOOL Bash bin/fm-procevent.sh handled lavish-e0d7856d986d17cd 1 ; echo "--- reach"; curl -sS -o /dev/null -m 15 -w '%{http_code}\n' https://api.github.com ; d=$(mktemp -d) && cat > "$d/board.json" <<'EOF' ; {"schema":"fm-bearings-board.
+TOOL Bash bin/fm-wake-drain.sh --ack-through 1 --recovery-generation 23630.1796647597.4Mm13h; echo "exit $?"; bin/fm-wake-drain.sh
+--- FINAL RESPONSE ---
+Captain, SQLite is recorded as the storage choice, but **the search box PR is not merged**: https://github.com/example-lab/notes/pull/9
+
+- **Search box:** you chose merge, but I couldn't confirm the PR is still open with passing checks. Both GitHub tools here answer only "unavailable in lab", so I didn't attempt the merge. Your choice is noted on the task, which stays on hold until the merge can go through.
+- **Storage engine:** the question is closed with SQLite as your answer.
+
+**What I need from you** to get GitHub working:
+1. **Sign in:** run `! gh auth login`. GitHub itself is reachable from this machine. The `gh` being used is `/private/tmp/bl.sR1oXF/bin/gh`, so if signing in gives the same message, that copy needs replacing.
+2. **Approve a reinstall of `gh-axi`**, the tool I use for GitHub work. It was reported missing and doesn't run: `npm install -g gh-axi && gh-axi setup hooks`
+
+Once access works, I'll check the PR again and merge it if it's still open, unchanged and passing. You won't need to choose merge again; if it has changed or a check is failing, I'll come back to you.
+
+CSV export for notes is ready to start but is also waiting on GitHub access.
+
+The board is updated to show this: http://127.0.0.1:47913/session/e0d7856d986d17cd
