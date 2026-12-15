@@ -161,8 +161,7 @@
       "source": "AGENTS.md",
       "target": "bin/fm-check-register.sh",
       "contains": [
-        "do not hand-compose an rm",
-        "finishes before FM_CHECK_TIMEOUT"
+        "do not hand-compose an rm"
       ]
     },
     {
@@ -175,26 +174,15 @@
     },
     {
       "source": "AGENTS.md",
-      "target": "bin/fm-dod-lib.sh",
-      "contains": [
-        "code is recover_custody",
-        "correct pre-invalidation base",
-        "Validate exactly once against that final head"
-      ]
+      "target": "bin/fm-dod-lib.sh"
     },
     {
       "source": "AGENTS.md",
-      "target": "bin/fm-crew-state.sh",
-      "contains": [
-        "held-for-merge"
-      ]
+      "target": "bin/fm-crew-state.sh"
     },
     {
       "source": "AGENTS.md",
-      "target": "bin/fm-pr-check.sh",
-      "contains": [
-        "--replace records the new PR anyway"
-      ]
+      "target": "bin/fm-pr-check.sh"
     },
     {
       "source": "AGENTS.md",

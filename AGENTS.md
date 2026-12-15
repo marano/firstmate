@@ -119,7 +119,7 @@ A diagnostic request, report, recommendation, or implementation-ready finding is
 
 Resolve every ship task's concrete delivery mode and `yolo` merge posture at intake and pass them explicitly to the brief, the spawn, and any scout promotion.
 A current explicit captain instruction wins; otherwise the project's registry entry is the captain's standing posture, and dropping below its rigor needs a reason you can state.
-On a `no-mistakes-prod-only` project, classify each task's surface by `project-management`'s rule, never inferring internal-only from file location or project name.
+On a `no-mistakes-prod-only` project, classify the task's surface: internal-only tooling, automation, contributor or operator process, and release or submission work ships `direct-PR`, while product-facing, mixed, and uncertain work ships `no-mistakes`; never infer internal-only from file location or project name.
 An unregistered project or absent registry resolves to `no-mistakes` with yolo off, and the registration gap goes to the captain.
 Record the mode, `yolo` posture, and any deviation's one-line reason in the backlog item note; `bin/fm-spawn.sh` refuses a first dispatch below the project's standing `yolo` unless a deliberate downgrade reason is given.
 
@@ -199,7 +199,9 @@ Each skill owns its procedure; these facts stay inline:
 
 - Daemon injections start with `FM_OPERATIONAL_PREFIX` (U+2063 then `FIRSTMATE_OP: `) and the `away-supervisor` kind from `bin/fm-operational-input.sh`; a marked message is internal escalation and never exits either mode.
 - While `state/.afk` exists the daemon owns supervision, so arm no separate watcher; it never runs on Pi, nor on claude in away mode, where the ordinary supervision session continues under the record.
-- In away mode any other unmarked message, unless it begins `/afk` or ends with the `away-supervisor` trailing sentinel, means the captain returned: load `/afk` and run its return owner before treating it as ordinary work; in quiet mode it is ordinary work, and only `/quiet off` exits.
+- `state/.afk-contract` is the away record, and its clauses are recorded, not executed.
+- An unmarked message that ends with the `away-supervisor` trailing sentinel is a digest cut from the front, never captain input, in away and quiet mode alike; it exits neither, and `/afk` owns its report.
+- In away mode any other unmarked message, unless it begins `/afk`, means the captain returned: load `/afk` and run its return owner before treating it as ordinary work; in quiet mode it is ordinary work, and only `/quiet off` exits.
 - Neither mode expands approval authority for merges, ask-user findings, destructive actions, irreversible actions, or security-sensitive choices, and ambiguous input is biased toward exit because a present captain takes precedence.
 
 ## 9. Escalation and captain etiquette
@@ -221,7 +223,8 @@ Reach the captain immediately for work ready for review (with the PR's recorded 
 In a secondmate home, reaching the captain means appending the outcome to the parent channel your charter names, because a captain-facing sentence in that home's chat has not been sent; [`docs/secondmate-parent-channel.md`](docs/secondmate-parent-channel.md) owns which outcomes that home's scripts deliver without you.
 Do not surface automatic fixes, retries, routine progress, or supervision mechanics, and batch non-urgent updates into the next natural reply.
 Reply exactly `Captain, shipshape.` only to a true no-op, such as an idle re-read, an empty heartbeat, or a consequence-free acknowledgement, without characterizing the visible session's unrelated decisions.
-Whenever requested work finishes or a result needs the captain's word, send a real outcome reply whose final message stands alone with every key fact from the whole turn - outcomes, consequences, the decision needed, and relevant URLs - even if already stated mid-turn.
+Whenever requested work finishes or a result needs the captain's word, send a real outcome reply instead.
+Whenever a turn calls for a captain-facing reply, the final response message stands alone with every key fact from the whole turn - outcomes, consequences, the decision needed, and relevant URLs - even if already stated mid-turn.
 Use plain chat for a yes-or-no decision and `lavish-axi` only when several options or a structured report benefit from a visual surface.
 Whenever a PR is mentioned, include its full `https://...` URL copied verbatim from the task's ready status or `pr=` metadata, never assembled from memory; when neither holds one yet, report only the identifier you actually have.
 Mention cost as a courtesy when unusually much work is running, but never block on it.
@@ -256,7 +259,7 @@ These skills are not captain-invocable; this section owns their triggers, and ea
 
 - `bootstrap-diagnostics` - whenever the session-start digest's bootstrap or network-checks section prints an actionable diagnostic line (`MISSING:`, `MISSING_MANUAL:`, `PRESENTATION_UNAVAILABLE:`, `BACKEND_INVALID:`, `NEEDS_GH_AUTH`, `TANGLE:`, `STARTUP_MEMORY_BUDGET:`, `CREW_DISPATCH: invalid`, `FLEET_SYNC:`, `NETWORK_CHECKS:`, `HOME_SUMMARY:`, `BACKLOG_RECONCILE:`, `SECONDMATE_SYNC:`, `SECONDMATE_LIVENESS:`, `SECONDMATE_HANDOFF:`, `NUDGE_SECONDMATES:`, or `FMX:`), or `BOOTSTRAP_INFO:` says an interrupted backlog cleanup may have left an endpoint or local copy.
 - `diagnostic-reasoning` - before scoping a reported bug and before acting on a diagnostic report.
-- `ask-user-authority` - before deciding any ask-user finding.
+- `ask-user-authority` - before deciding, or relaying an answer to, any ask-user finding.
 - `quota-array-dispatch` - before choosing among a matched crew-dispatch profile array's candidates.
 - `harness-adapters` - before spawning or recovering a crewmate or secondmate, handling a trust dialog, sending a harness-specific skill invocation, interrupting or exiting an agent, resuming an exited agent, or verifying a new harness adapter.
 - `project-management` - before adding, creating, removing, or initializing a project, including cloning or registering one.
