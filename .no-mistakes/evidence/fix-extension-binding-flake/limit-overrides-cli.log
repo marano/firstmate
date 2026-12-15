@@ -1,0 +1,17 @@
+# package handshake delayed 6 s
+handshake limit unset                      rc=1 5s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit 'abc' (ignored)            rc=1 5s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit '99' (ignored)             rc=1 6s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit '0' (ignored)              rc=1 5s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit '060000' (ignored)         rc=1 5s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit '3600001' (ignored)        rc=1 6s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit '6e4' (ignored)            rc=1 5s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+handshake limit 60000                      rc=0 13s | verified: process-event-adapter/1 (ext-good)
+handshake limit 3600000                    rc=0 13s | verified: process-event-adapter/1 (ext-good)
+# no delay
+handshake limit 100 (honoured)             rc=1 0s | error[binding-failed]: error[timeout]: extension handshake exceeded 100 ms
+# binding process suspended 7 s right after it spawns the launch barrier
+  barrier at suspend: awaiting-release; barrier still waiting after 7 s: no
+launch limit unset                         rc=1 8s | error[binding-failed]: error[timeout]: extension launch barrier did not publish ownership in time
+  barrier at suspend: already-released; barrier still waiting after 7 s: no
+launch limit 60000                         rc=1 7s | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms

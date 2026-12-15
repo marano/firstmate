@@ -1,0 +1,7 @@
+### tree=base segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.retire-race': sys.exit(9)
+
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - registration race fixture never entered binding resolution
+exit=1 after 2s
+

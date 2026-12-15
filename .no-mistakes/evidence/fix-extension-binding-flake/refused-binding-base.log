@@ -1,0 +1,3 @@
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - registration race fixture never entered binding resolution
+exit=1 after 2s

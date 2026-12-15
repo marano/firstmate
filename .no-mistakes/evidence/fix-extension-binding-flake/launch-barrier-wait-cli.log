@@ -1,0 +1,6 @@
+# launch barrier process suspended 7 s before it can publish readiness
+limit unset                                      rc=1 suspended=late attempt=8 | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS=60000        rc=1 suspended=late attempt=8 | error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+# real launch barrier given a wait argument and never released
+wait argument 5000 ms: barrier exited rc=125 after 5.1 s extension launch barrier: host did not release the launch barrier
+wait argument 9000 ms: barrier exited rc=125 after 9.1 s extension launch barrier: host did not release the launch barrier

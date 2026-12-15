@@ -1,0 +1,7 @@
+### tree=base segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    time.sleep(6)
+
+error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+not ok - registration race fixture never entered binding resolution
+exit=1 after 7s
+

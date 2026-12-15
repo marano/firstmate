@@ -1,0 +1,6 @@
+### tree=target segment=lifecycle-lock mutation in bin/fm-extension.mjs: const HANDSHAKE_TIMEOUT_MS = 3600000;
+ok - registration publication and binding retirement share one lifecycle boundary
+ok - process-event resolution reserves the lifecycle before invocation
+not ok - the host never abandoned a handshake held past its limit
+exit=1 after 68s
+

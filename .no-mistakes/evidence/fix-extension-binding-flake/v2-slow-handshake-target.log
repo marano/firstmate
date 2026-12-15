@@ -1,0 +1,14 @@
+### tree=target segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    time.sleep(6)
+
+ok - registration publication and binding retirement share one lifecycle boundary
+ok - process-event resolution reserves the lifecycle before invocation
+ok - the host abandons a handshake held past its limit
+ok - every external result operation reserves the lifecycle before invocation
+ok - public extension dispatch exposes no unlocked retirement entry
+ok - retirement worker ownership survives wrapper death and recovers exactly
+ok - signal interruption leaves lifecycle lock recovery to the next owner
+
+all extension-binding tests passed
+exit=0 after 172s
+

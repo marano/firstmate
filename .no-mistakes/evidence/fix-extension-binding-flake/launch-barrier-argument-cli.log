@@ -1,0 +1,3 @@
+# wait argument on the barrier spawned by a real bind (handshake held 3 s)
+limit unset: barrier wait argument=5000 | verified: process-event-adapter/1 (ext-good)
+FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS=60000: barrier wait argument=60000 | verified: process-event-adapter/1 (ext-good)

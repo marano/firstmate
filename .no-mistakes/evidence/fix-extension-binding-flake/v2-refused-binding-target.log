@@ -1,0 +1,83 @@
+### tree=target segment=early-bind mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.good': sys.exit(9)
+
+ok - an absent home-local registry is inert, state-free, and ignores project/environment discovery
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the good home could not bind its ext-good fixture
+exit=1 after 1s
+
+### tree=target segment=lifecycle-flow mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.flow': sys.exit(9)
+
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the flow home could not bind its ext-flow fixture
+exit=1 after 2s
+
+### tree=target segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.retire-race': sys.exit(9)
+
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the retire-race home could not bind its ext-retire-race fixture
+exit=1 after 1s
+
+### tree=target segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.process-retire-race': sys.exit(9)
+
+ok - registration publication and binding retirement share one lifecycle boundary
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the process-retire-race home could not bind its ext-process-retire-race fixture
+exit=1 after 4s
+
+### tree=target segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.lock-owner': sys.exit(9)
+
+ok - registration publication and binding retirement share one lifecycle boundary
+ok - process-event resolution reserves the lifecycle before invocation
+ok - the host abandons a handshake held past its limit
+ok - every external result operation reserves the lifecycle before invocation
+ok - public extension dispatch exposes no unlocked retirement entry
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the lock-owner home could not bind its ext-lock-owner fixture
+exit=1 after 17s
+
+### tree=target segment=lifecycle-lock mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.signal-lock': sys.exit(9)
+
+ok - registration publication and binding retirement share one lifecycle boundary
+ok - process-event resolution reserves the lifecycle before invocation
+ok - the host abandons a handshake held past its limit
+ok - every external result operation reserves the lifecycle before invocation
+ok - public extension dispatch exposes no unlocked retirement entry
+ok - retirement worker ownership survives wrapper death and recovers exactly
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the signal-lock home could not bind its ext-signal-lock fixture
+exit=1 after 20s
+
+### tree=target segment=lifecycle-state mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.flow': sys.exit(9)
+
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the owner-safe home could not bind its ext-flow fixture
+exit=1 after 1s
+
+### tree=target segment=lifecycle-invocation-cleanup mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.invocation-cleanup': sys.exit(9)
+
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - the invocation-cleanup home could not bind its ext-invocation-cleanup fixture
+exit=1 after 1s
+
+### tree=target segment=remote-retirement mutation in tests/fm-extension-binding.test.sh: if verb == "handshake":
+    if manifest['id'] == 'org.example.remote-other': sys.exit(9)
+
+not-autohandled: remote-source (left for the handler; still unacknowledged)
+error[binding-failed]: error[process-failed]: extension handshake exited nonzero
+not ok - unrelated remote binding was not made
+exit=1 after 8s
+
+### tree=target segment=lifecycle-state mutation in tests/fm-extension-binding.test.sh: bind_package "$H_STATE_OVERRIDE" "$P_FLOW" ext-unoffered
+ok - owner-matched retirement refuses a stale generation and accepts the current one
+error[binding-failed]: error[capability-mismatch]: manifest does not allow adapter: ext-unoffered
+not ok - the state-override home could not bind its ext-flow fixture
+exit=1 after 4s
+

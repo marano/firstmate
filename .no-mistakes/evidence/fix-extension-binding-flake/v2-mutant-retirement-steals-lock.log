@@ -1,0 +1,7 @@
+### tree=target segment=lifecycle-lock mutation in bin/fm-procevent.sh:   case "$mode" in binding|transfer) ;; *) die "unsupported extension retirement mode: $mode" ;; esac
+  case "$FM_HOME" in */process-retire-race) rm -f "$EXTENSION_LIFECYCLE_LOCK" ;; esac
+
+ok - registration publication and binding retirement share one lifecycle boundary
+not ok - binding retirement bypassed an in-flight process-event resolution
+exit=1 after 6s
+

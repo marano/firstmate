@@ -1,0 +1,9 @@
+ok - registration publication and binding retirement share one lifecycle boundary
+ok - process-event resolution reserves the lifecycle before invocation
+ok - the host abandons a handshake held past its limit
+error[timeout]: extension handshake exceeded 60000 ms
+error: extension adapter verification failed: ext-process-retire-race
+not ok - retirement did not observe the result.classify registration (missing: 'still owns process-event registration')
+--- output ---
+error[retirement-failed]: error[binding-in-use]: error: binding still owns unhandled process-event result: process-race-source.1.result
+exit=1 after 139s

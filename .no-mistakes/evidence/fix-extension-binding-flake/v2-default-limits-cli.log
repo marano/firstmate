@@ -1,0 +1,11 @@
+# public bind of a package whose handshake takes 6 s
+override=unset: rc=1 6s
+error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+override=3600001: rc=1 5s
+error[binding-failed]: error[timeout]: extension handshake exceeded 5000 ms
+override=60000: rc=0 13s
+bound: org.example.slow@1.0.0
+binding: /private/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/nm-cli.nubnw5/home.hmQIXb/config/extensions.d/org.example.slow.json
+binding-digest: sha256:1e534e5f1d6b21a9c025d39315d9cbe05ab4b86c97360ea3a360407a75bc77e7
+package: /private/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/nm-cli.nubnw5/home.hmQIXb/data/extensions/packages/org.example.slow/1.0.0/a4f2f7e20c21e1502210d65b30f70a33a17972a443a15abf43f8d24ec97a8e38
+scratch: /private/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/nm-cli.nubnw5
