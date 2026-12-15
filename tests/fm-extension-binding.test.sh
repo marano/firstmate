@@ -1469,6 +1469,10 @@ process_race_start_pid=
 [ "$process_race_abandon_rc" -ne 0 ] || fail "a handshake held past the host's limit still succeeded"
 assert_contains "$(cat "$process_race_out")" "extension handshake exceeded 2000 ms" "the host did not report abandoning the held handshake"
 pass "the host abandons a handshake held past its limit"
+# A package slower to start than that limit is abandoned before it takes the
+# marker, so leave the release in place: otherwise the next handshake, a
+# registration's, would take the marker and block with nothing to release it.
+touch "$process_race_release"
 
 for process_race_operation in result.classify result.terminal result.silent; do
   process_race_guard="process-race-${process_race_operation#result.}"
