@@ -14,9 +14,18 @@ import path from "node:path";
 const READY_SCHEMA = "firstmate.extension-invocation-ready.v1";
 const OWNER_SCHEMA = "firstmate.extension-invocation-owner.v1";
 const RELEASE_SCHEMA = "firstmate.extension-invocation-release.v1";
-const STARTUP_WAIT_MS = 5000;
+// The host passes its test-only launch limit override here, under the rules
+// bin/fm-extension.mjs applies, and the package never sees it.
+const LAUNCH_LIMIT_ENV = "FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS";
+const STARTUP_WAIT_MS = startupLimitMs(process.env[LAUNCH_LIMIT_ENV]);
 const MAX_CONTROL_BYTES = 16384;
 const POLL_MS = 20;
+
+function startupLimitMs(raw) {
+  if (!/^[1-9][0-9]{2,6}$/u.test(raw || "")) return 5000;
+  const value = Number(raw);
+  return value <= 3600000 ? value : 5000;
+}
 
 function die(message) {
   process.stderr.write(`extension launch barrier: ${message}\n`);
@@ -111,9 +120,11 @@ async function main() {
     die("launch ownership was not published before release");
   }
 
+  const env = { ...process.env };
+  delete env[LAUNCH_LIMIT_ENV];
   const child = spawn(entrypoint, [verb], {
     cwd,
-    env: process.env,
+    env,
     shell: false,
     detached: false,
     stdio: ["inherit", "inherit", "inherit"],
