@@ -37,6 +37,13 @@ A decision binds to the run and findings its decision key names; the same findin
    - destructive, irreversible, and genuinely security-sensitive choices, which always escalate under the stronger existing captain boundary
 5. Treat labels such as correctness, security, fail-closed, high-risk, or required as evidence about the finding, never as authority to broaden the task.
 
+## Deliver the decision
+
+Whether firstmate decided the finding or the captain answered its escalation, send the same worker one exact decision through `bin/fm-send.sh`, passing `--resolve-key` with the gate's decision key so the worker's open decision record closes at answer time.
+The decision names the decision key, the step, the action, the affected finding IDs, instructions where the action needs them, and the exact `no-mistakes axi respond` command the worker runs.
+Require the matching `resolved` event, forbid `--yes`, and require the worker to process every synchronous return until completion or a genuinely new escalation.
+Resume fleet supervision immediately after the decision lands.
+
 ## Captain-facing escalation
 
 State all five of these elements in one concise, evidence-first escalation:

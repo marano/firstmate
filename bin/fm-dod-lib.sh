@@ -39,6 +39,24 @@
 # and, through fm_brief_intent_address_line, a `## Captain's intent` line that
 # addresses, quotes, or attributes the captain. Other mentions of `--intent`
 # point here rather than restating the rule.
+# This file is also the one owner of the worker-side sequence that supersedes an
+# active no-mistakes run. When a current, explicit captain instruction completely
+# invalidates the work being validated (AGENTS.md section 7 owns when), the same
+# worker keeps the task, and firstmate relays this sequence with the new ask:
+#   1. Cancel the active run through no-mistakes axi's supported abort command and
+#      confirm through axi status that the run has stopped before changing code.
+#   2. Follow branch_sync.next_action from structured axi status: use axi sync's
+#      supported guarded recovery only when its code is recover_custody, and
+#      otherwise proceed only once structured status confirms branch ownership is
+#      already returned and no recovery is required.
+#   3. Custody recovery settles branch ownership, not content: replace the
+#      obsolete work from the correct pre-invalidation base rather than building
+#      on the recovered-but-obsolete head, keeping the obsolete run's own
+#      pipeline-fix commits out of what gets validated and shipped.
+#   4. Validate exactly once against that final head, so no obsolete or
+#      intermediate head is ever treated as authoritative.
+# Apart from that single supported abort, nobody hand-edits, commits, restarts,
+# or starts a second validation run while the obsolete run still owns the branch.
 # Every heredoc here stays outside a command substitution: `VAR=$(cat <<EOF ...)`
 # breaks parsing of the whole file on Bash 3.2 (tests/fm-brief.test.sh).
 # fm_brief_worker_role owns the ship/scout role scope. bin/fm-spawn.sh is its one
