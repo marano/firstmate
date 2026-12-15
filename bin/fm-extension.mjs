@@ -114,8 +114,7 @@ const MAX_BINDINGS = 128;
 // tests/fm-extension-binding.test.sh raises them for its fixtures, and lowers
 // only the handshake limit for the check that needs it to expire. The launch
 // limit bounds both the wait for the launch barrier's readiness and the
-// barrier's own wait for its release (bin/fm-extension-launch-barrier.mjs reads
-// it under the same rules). A value other than a whole number of milliseconds
+// barrier's own wait for its release, which the host passes to it. A value other than a whole number of milliseconds
 // from 100 to 3600000 is ignored.
 const HANDSHAKE_LIMIT_ENV = "FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS";
 const LAUNCH_LIMIT_ENV = "FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS";
@@ -140,10 +139,10 @@ function startupLimitMs(raw) {
   return value <= 3600000 ? value : 5000;
 }
 
-// Carries the startup limit overrides into a lifecycle worker's or launch
-// barrier's otherwise fixed environment.
-function passStartupLimits(env, names = [HANDSHAKE_LIMIT_ENV, LAUNCH_LIMIT_ENV]) {
-  for (const name of names) {
+// Carries the startup limit overrides into a lifecycle worker's otherwise fixed
+// environment.
+function passStartupLimits(env) {
+  for (const name of [HANDSHAKE_LIMIT_ENV, LAUNCH_LIMIT_ENV]) {
     if (process.env[name]) env[name] = process.env[name];
   }
 }
@@ -937,7 +936,6 @@ function childEnvironment(binding, statePath = "") {
     FIRSTMATE_EXTENSION_VERSION: binding.extension_version,
   };
   if (statePath) env.FIRSTMATE_EXTENSION_STATE = statePath;
-  passStartupLimits(env, [LAUNCH_LIMIT_ENV]);
   if (binding.consents.credential_store) {
     for (const name of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "SSH_AUTH_SOCK"]) {
       if (process.env[name]) env[name] = process.env[name];
@@ -1309,6 +1307,7 @@ async function reserveInvocation(home, record, verb, request, statePath) {
       record.packageInfo.entrypoint,
       record.packageInfo.root,
       verb,
+      String(LAUNCH_READY_WAIT_MS),
     ], {
       cwd: record.packageInfo.root,
       detached: true,

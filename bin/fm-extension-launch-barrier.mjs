@@ -14,18 +14,8 @@ import path from "node:path";
 const READY_SCHEMA = "firstmate.extension-invocation-ready.v1";
 const OWNER_SCHEMA = "firstmate.extension-invocation-owner.v1";
 const RELEASE_SCHEMA = "firstmate.extension-invocation-release.v1";
-// The host passes its test-only launch limit override here, under the rules
-// bin/fm-extension.mjs applies, and the package never sees it.
-const LAUNCH_LIMIT_ENV = "FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS";
-const STARTUP_WAIT_MS = startupLimitMs(process.env[LAUNCH_LIMIT_ENV]);
 const MAX_CONTROL_BYTES = 16384;
 const POLL_MS = 20;
-
-function startupLimitMs(raw) {
-  if (!/^[1-9][0-9]{2,6}$/u.test(raw || "")) return 5000;
-  const value = Number(raw);
-  return value <= 3600000 ? value : 5000;
-}
 
 function die(message) {
   process.stderr.write(`extension launch barrier: ${message}\n`);
@@ -76,8 +66,8 @@ function pidAlive(pid) {
 }
 
 async function main() {
-  const [token, ownerFile, readyFile, releaseFile, hostPidRaw, entrypoint, cwd, verb, ...extra] = process.argv.slice(2);
-  if (extra.length || !ownerFile || !readyFile || !releaseFile || !token || !hostPidRaw || !entrypoint || !cwd || !verb) {
+  const [token, ownerFile, readyFile, releaseFile, hostPidRaw, entrypoint, cwd, verb, startupWaitMs, ...extra] = process.argv.slice(2);
+  if (extra.length || !ownerFile || !readyFile || !releaseFile || !token || !hostPidRaw || !entrypoint || !cwd || !verb || !startupWaitMs) {
     die("invalid launch arguments");
   }
   if (![ownerFile, readyFile, releaseFile, entrypoint, cwd].every(path.isAbsolute)) die("launch paths must be absolute");
@@ -95,7 +85,7 @@ async function main() {
     group_identity: identity,
   });
 
-  const deadline = Date.now() + STARTUP_WAIT_MS;
+  const deadline = Date.now() + Number(startupWaitMs);
   let release;
   while (Date.now() < deadline) {
     if (!pidAlive(hostPid)) process.exit(125);
@@ -120,11 +110,9 @@ async function main() {
     die("launch ownership was not published before release");
   }
 
-  const env = { ...process.env };
-  delete env[LAUNCH_LIMIT_ENV];
   const child = spawn(entrypoint, [verb], {
     cwd,
-    env,
+    env: process.env,
     shell: false,
     detached: false,
     stdio: ["inherit", "inherit", "inherit"],
