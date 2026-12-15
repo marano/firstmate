@@ -2314,6 +2314,12 @@ for remote_file in \
   fm-remote-job-worker.sh; do
   cp "$ROOT/bin/$remote_file" "$REMOTE_ROOT/bin/$remote_file"
 done
+{
+  sed -n '1p' "$ROOT/bin/fm-extension.sh"
+  printf 'export FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS=%s\n' "$FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS"
+  printf 'export FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS=%s\n' "$FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS"
+  sed '1d' "$ROOT/bin/fm-extension.sh"
+} > "$REMOTE_ROOT/bin/fm-extension.sh"
 chmod +x "$REMOTE_ROOT/bin"/fm-*.sh "$REMOTE_ROOT/bin/fm-extension.mjs" "$REMOTE_ROOT/bin/fm-extension-launch-barrier.mjs"
 git -C "$REMOTE_ROOT" init -q -b main
 git -C "$REMOTE_ROOT" config user.email test@example.com
@@ -2587,7 +2593,8 @@ P_REMOTE_OTHER="$PACKAGES/remote-other"
 make_package "$P_REMOTE_OTHER" org.example.remote-other ext-remote-other
 REMOTE_OTHER_TRANSFER="$TMP_ROOT/remote-other-transfer.json"
 FM_HOME="$H_REMOTE_CONTROL" "$HOST" pack-transfer "$P_REMOTE_OTHER" > "$REMOTE_OTHER_TRANSFER"
-remote_other_bind=$(remote_receive_file_direct "$REMOTE_OTHER_TRANSFER" ext-remote-other)
+remote_other_bind=$(remote_receive_file_direct "$REMOTE_OTHER_TRANSFER" ext-remote-other) \
+  || fail "unrelated remote binding was not made"
 remote_other_transfer=$(printf '%s\n' "$remote_other_bind" | sed -n 's/^transfer-digest: //p')
 remote_other_binding=$(printf '%s\n' "$remote_other_bind" | sed -n 's/^binding-digest: //p')
 remote_binding_path="$H_REMOTE/config/extensions.d/org.example.remote.json"
