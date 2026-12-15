@@ -129,7 +129,7 @@ Serialize only for a true semantic dependency, shared mutable external state, in
 ### Dispatch and supervision handoff
 
 Write the brief under section 11, then spawn only through `bin/fm-spawn.sh`, which must resolve a genuine isolated task worktree distinct from the primary checkout; a failed isolation assertion stops the task.
-The spawn moves the backlog item to In flight; dispatch one job delivering several items with `--delivers`, and return any item handed back undone with `bin/fm-tasks-axi.sh handback` before cleanup.
+Where the transition gate applies the spawn moves the backlog item to In flight (a manual-backend home edits it by hand, per `docs/configuration.md`); dispatch one job delivering several items with `--delivers`, and return any item handed back undone with `bin/fm-tasks-axi.sh handback` before cleanup.
 After spawning, confirm the worker is processing the brief.
 Steer a worker with ordinary text through `bin/fm-send.sh`, whose header owns the durable steering inbox, remote delivery, and its only safe resend; pass `--resolve-key` whenever a steer answers an open keyed decision or blocker.
 Never use `fm-send` for interrupt, exit, or other lifecycle control; drive a worker's lifecycle only through `bin/fm-control.sh <task-id> interrupt|exit|relaunch` ([`docs/agent-control.md`](docs/agent-control.md)), which never tears down or discards anything.
@@ -151,7 +151,7 @@ A no-mistakes worker signals its implementation commit with `blocked: implementa
 The worker that starts a run owns every `no-mistakes axi run` and `no-mistakes axi respond` call through the next gate or outcome; firstmate never invokes `no-mistakes axi respond` for a crew-owned run.
 When the captain adds or changes an ask mid-task, restate it in neutral words in that brief's `## Captain's intent` and relay that restatement; Firstmate build constraints stay in `## Firstmate spec` or the steer.
 Once validation starts, route new requirements to follow-up work, while corrections required by already accepted intent, and the smallest downstream changes keeping accepted behavior correct, tested, and documented, stay in the task.
-Only a current, explicit captain instruction that completely invalidates the work being validated keeps the task with the same worker, which supersedes the obsolete run under the sequence `bin/fm-dod-lib.sh`'s header owns; any other hand-edit, commit, abort, or restart during an active run duplicates pipeline ownership, so steer the worker back to the gate response flow.
+Only a current, explicit captain instruction that completely invalidates the work being validated keeps the task with the same worker: read `bin/fm-dod-lib.sh`'s header and relay its sequence for superseding the obsolete run to that worker with the new ask; any other hand-edit, commit, abort, or restart during an active run duplicates pipeline ownership, so steer the worker back to the gate response flow.
 An ask-user finding returns as `needs-decision`; `ask-user-authority` owns deciding or escalating it and the exact decision sent to the same worker, after which fleet supervision resumes immediately.
 Judge validation only by the attributed run step `bin/fm-crew-state.sh` prints, never by shell liveness or the last status event; a parked run means the worker must answer its active gate.
 
@@ -201,7 +201,7 @@ Each skill owns its procedure; these facts stay inline:
 - While `state/.afk` exists the daemon owns supervision, so arm no separate watcher; it never runs on Pi, nor on claude in away mode, where the ordinary supervision session continues under the record.
 - `state/.afk-contract` is the away record, and its clauses are recorded, not executed.
 - An unmarked message that ends with the `away-supervisor` trailing sentinel is a digest cut from the front, never captain input, in away and quiet mode alike; it exits neither, and `/afk` owns its report.
-- In away mode any other unmarked message, unless it begins `/afk`, means the captain returned: load `/afk` and run its return owner before treating it as ordinary work; in quiet mode it is ordinary work, and only `/quiet off` exits.
+- In away mode any other unmarked message, unless it begins `/afk`, means the captain returned: load `/afk`, run its return owner, and do not treat the message as ordinary work until that owner's durable catch-up gate clears; in quiet mode it is ordinary work, and only `/quiet off` exits.
 - Neither mode expands approval authority for merges, ask-user findings, destructive actions, irreversible actions, or security-sensitive choices, and ambiguous input is biased toward exit because a present captain takes precedence.
 
 ## 9. Escalation and captain etiquette
