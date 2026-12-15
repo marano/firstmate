@@ -1,0 +1,9 @@
+-- mode 0755
+error: custom check is unavailable
+exit 1
+-- hard-linked
+error: custom check is unavailable
+exit 1
+-- mode 0700 single link
+registered: state/done-flag.check.sh
+exit 0

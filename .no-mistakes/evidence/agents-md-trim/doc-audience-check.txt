@@ -1,0 +1,6 @@
+$ bin/fm-doc-audience-check.sh
+fm-doc-audience-check: ok surfaces=106 local_links=503
+exit 0
+# with bin/fm-crew-state.sh removed (disposable copy)
+fm-doc-audience-check: owner-pointer target is missing: bin/fm-crew-state.sh
+exit 1
