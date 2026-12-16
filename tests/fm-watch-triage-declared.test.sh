@@ -1309,6 +1309,10 @@ test_paused_worker_with_live_agent_is_unchanged() {
   landing_watch "$state" "$fakebin" "$out" "$window" "$capture" \
     FM_PAUSE_RESURFACE_SECS=999 FM_FAKE_TMUX_CURRENT_COMMAND=grok
   pid=$!
+  # The primed pane surfaces within the first poll, so bound this by the watcher's
+  # own cycles: the 600 ticks only guard against a hang on a loaded runner.
+  ! wait_poll_cycle "$state" "$pid" 600 \
+    || { reap "$pid"; fail "a live paused worker's first sight did not surface within a whole poll cycle"; }
   wait_for_exit "$pid" 100 || { reap "$pid"; fail "a live paused worker's first sight never surfaced"; }
   grep -F "first seen quiet with its agent not confirmed stopped" "$out" >/dev/null \
     || fail "a live paused worker's first sight lost its declared-wait wording: $(cat "$out")"

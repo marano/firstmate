@@ -13,6 +13,13 @@ if [ "${FM_EXTENSION_BINDING_SECTION_CHILD:-0}" = 1 ]; then
   export FM_TEST_SKIP_ORPHAN_REAP=1
 fi
 
+# The host's fixed 5000 ms launch and handshake limits are shorter than a loaded
+# runner can take to start a node and python chain, which left fixtures unbound
+# at random. Raise both for every fixture to this suite's own progress tripwire;
+# the one check that needs the handshake limit to expire lowers it for itself.
+export FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS=60000
+export FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS=60000
+
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -805,7 +812,8 @@ P_GOOD="$PACKAGES/good"
 make_package "$P_GOOD" org.example.good ext-good
 H_GOOD="$HOMES/good"
 new_home "$H_GOOD"
-out=$(bind_package "$H_GOOD" "$P_GOOD" ext-good --timeout-ms 1000)
+out=$(bind_package "$H_GOOD" "$P_GOOD" ext-good --timeout-ms 1000) \
+  || fail "the good home could not bind its ext-good fixture"
 assert_contains "$out" "verified: process-event-adapter/1" "bind does not finish before the live handshake"
 assert_contains "$(FM_HOME="$H_GOOD" "$HOST" list)" "org.example.good" "the explicit binding is discoverable"
 assert_contains "$(FM_HOME="$H_GOOD" "$HOST" inspect org.example.good)" '"host_protocol": 1' "highest-common host protocol negotiation is inspectable"
@@ -1276,7 +1284,8 @@ if section_enabled lifecycle-flow; then
 P_FLOW="$PACKAGES/flow"
 make_package "$P_FLOW" org.example.flow ext-flow
 H_FLOW="$HOMES/flow"; new_home "$H_FLOW"
-flow_bind=$(bind_package "$H_FLOW" "$P_FLOW" ext-flow)
+flow_bind=$(bind_package "$H_FLOW" "$P_FLOW" ext-flow) \
+  || fail "the flow home could not bind its ext-flow fixture"
 flow_binding_digest=$(printf '%s\n' "$flow_bind" | sed -n 's/^binding-digest: //p')
 case "$flow_binding_digest" in sha256:*) ;; *) fail "local bind returned no binding retirement identity" ;; esac
 registration=$(FM_HOME="$H_FLOW" "$PROCEVENT" register-extension ext-flow flow-source --config-ref good)
@@ -1367,7 +1376,8 @@ race_release="$TMP_ROOT/retire-race.release"
 make_package "$P_RETIRE_RACE" org.example.retire-race ext-retire-race "$(printf 'handshake-block\n%s\n%s' "$race_marker" "$race_release")"
 H_RETIRE_RACE="$HOMES/retire-race"; new_home "$H_RETIRE_RACE"
 touch "$race_release"
-race_bind=$(bind_package "$H_RETIRE_RACE" "$P_RETIRE_RACE" ext-retire-race)
+race_bind=$(bind_package "$H_RETIRE_RACE" "$P_RETIRE_RACE" ext-retire-race) \
+  || fail "the retire-race home could not bind its ext-retire-race fixture"
 race_binding_digest=$(printf '%s\n' "$race_bind" | sed -n 's/^binding-digest: //p')
 rm -f "$race_marker" "$race_release"
 FM_HOME="$H_RETIRE_RACE" "$PROCEVENT" register-extension ext-retire-race race-source --config-ref good > "$TMP_ROOT/retire-race-register.out" 2>&1 &
@@ -1400,113 +1410,94 @@ process_race_release="$TMP_ROOT/process-retire-race.release"
 make_package "$P_PROCESS_RETIRE_RACE" org.example.process-retire-race ext-process-retire-race "$(printf 'handshake-block\n%s\n%s' "$process_race_marker" "$process_race_release")"
 H_PROCESS_RETIRE_RACE="$HOMES/process-retire-race"; new_home "$H_PROCESS_RETIRE_RACE"
 touch "$process_race_release"
-process_race_bind=$(bind_package "$H_PROCESS_RETIRE_RACE" "$P_PROCESS_RETIRE_RACE" ext-process-retire-race)
+process_race_bind=$(bind_package "$H_PROCESS_RETIRE_RACE" "$P_PROCESS_RETIRE_RACE" ext-process-retire-race) \
+  || fail "the process-retire-race home could not bind its ext-process-retire-race fixture"
 process_race_binding=$(printf '%s\n' "$process_race_bind" | sed -n 's/^binding-digest: //p')
-# The host abandons a handshake at its own fixed timeout, which legitimately
-# ends the reservation a blocked fixture holds. A loaded runner can stall this
-# suite past that timeout while a window below is open. The host reports the
-# abandonment, so such an attempt proves nothing either way and is repeated,
-# while retirement finishing inside a window the host did not abandon still
-# fails as a bypass. Each race's first attempt forces that stall by holding its
-# window until the host gives up and retirement has finished, so the repeat is
-# exercised on every run.
-process_race_attempts=5
-process_race_hold_past_handshake() {  # <held-process-pid> <retirement-pid>
-  wait_until "$1" false || true
-  ! kill -0 "$1" 2>/dev/null || fail "the host never abandoned a handshake held past its timeout"
-  wait_until "$2" false || true
-}
-process_race_attempt=0
-while :; do
-  process_race_attempt=$((process_race_attempt + 1))
-  process_race_source="process-race-source-$process_race_attempt"
-  FM_HOME="$H_PROCESS_RETIRE_RACE" "$PROCEVENT" register-extension ext-process-retire-race "$process_race_source" --config-ref good >/dev/null
-  rm -f "$process_race_marker" "$process_race_release"
-  FM_HOME="$H_PROCESS_RETIRE_RACE" "$PROCEVENT" start "$process_race_source" > "$TMP_ROOT/process-retire-race-start.out" 2>&1 &
-  process_race_start_pid=$!
-  wait_for_file "$process_race_marker" "$process_race_start_pid" || fail "process-event race fixture never reached binding resolution"
-  FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" retire-binding org.example.process-retire-race --if-binding-digest "$process_race_binding" > "$TMP_ROOT/process-retire-race-retire.out" 2>&1 &
-  process_race_retire_pid=$!
-  process_race_retire_held=1
-  if [ "$process_race_attempt" -eq 1 ]; then
-    process_race_hold_past_handshake "$process_race_start_pid" "$process_race_retire_pid"
-  else
-    sleep 0.2
-    kill -0 "$process_race_retire_pid" 2>/dev/null || process_race_retire_held=0
-  fi
-  touch "$process_race_release"
-  wait "$process_race_start_pid" || fail "lifecycle-locked process-event did not complete after release"
-  process_race_start_pid=
-  process_race_retire_rc=0
-  wait "$process_race_retire_pid" || process_race_retire_rc=$?
-  process_race_retire_pid=
-  [ "$process_race_retire_rc" -ne 0 ] || fail "retirement crossed a reserved process-event invocation"
-  process_race_result="$H_PROCESS_RETIRE_RACE/state/procevent-inbox/$process_race_source.1.result"
-  assert_present "$process_race_result" "reserved process-event did not capture its result"
-  if grep -q '"code":"timeout"' "$process_race_result"; then
-    [ "$process_race_attempt" -lt "$process_race_attempts" ] \
-      || fail "every process-event reservation attempt outlived the host's handshake timeout"
-    continue
-  fi
-  [ "$process_race_attempt" -gt 1 ] || fail "the forced process-event stall did not outlast the host's handshake timeout"
-  [ "$process_race_retire_held" -eq 1 ] || fail "binding retirement bypassed an in-flight process-event resolution"
-  assert_contains "$(cat "$TMP_ROOT/process-retire-race-retire.out")" "still owns process-event registration" "retirement did not observe the reserved process-event registration"
-  break
-done
+# Each window below holds a handshake open while retirement starts. The suite's
+# raised handshake limit keeps the host from abandoning it however slowly the
+# runner works, so a timeout here is a failure, not a reason to try again.
+process_race_source=process-race-source
+FM_HOME="$H_PROCESS_RETIRE_RACE" "$PROCEVENT" register-extension ext-process-retire-race "$process_race_source" --config-ref good >/dev/null \
+  || fail "the process-event race source could not be registered"
+rm -f "$process_race_marker" "$process_race_release"
+FM_HOME="$H_PROCESS_RETIRE_RACE" "$PROCEVENT" start "$process_race_source" > "$TMP_ROOT/process-retire-race-start.out" 2>&1 &
+process_race_start_pid=$!
+wait_for_file "$process_race_marker" "$process_race_start_pid" || fail "process-event race fixture never reached binding resolution"
+FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" retire-binding org.example.process-retire-race --if-binding-digest "$process_race_binding" > "$TMP_ROOT/process-retire-race-retire.out" 2>&1 &
+process_race_retire_pid=$!
+sleep 0.2
+kill -0 "$process_race_retire_pid" 2>/dev/null || fail "binding retirement bypassed an in-flight process-event resolution"
+touch "$process_race_release"
+wait "$process_race_start_pid" || fail "lifecycle-locked process-event did not complete after release"
+process_race_start_pid=
+process_race_retire_rc=0
+wait "$process_race_retire_pid" || process_race_retire_rc=$?
+process_race_retire_pid=
+[ "$process_race_retire_rc" -ne 0 ] || fail "retirement crossed a reserved process-event invocation"
+process_race_result="$H_PROCESS_RETIRE_RACE/state/procevent-inbox/$process_race_source.1.result"
+assert_present "$process_race_result" "reserved process-event did not capture its result"
+assert_no_grep '"code":"timeout"' "$process_race_result" "the host abandoned a held process-event handshake within its raised limit"
+assert_contains "$(cat "$TMP_ROOT/process-retire-race-retire.out")" "still owns process-event registration" "retirement did not observe the reserved process-event registration"
 pass "process-event resolution reserves the lifecycle before invocation"
 
 process_race_resolution=$(FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" resolve-process-event ext-process-retire-race)
 IFS=$'\t' read -r process_race_schema process_race_id process_race_version process_race_cap process_race_package process_race_resolution_binding process_race_extra <<< "$process_race_resolution"
 [ "$process_race_schema" = fm-extension-process-event-resolution.v1 ] && [ -z "$process_race_extra" ] \
   || fail "process-event retirement race resolution was malformed"
+process_race_event() {  # <operation> <output-file>
+  FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" process-event ext-process-retire-race "$1" \
+    --result-file "$process_race_result" \
+    --expect-extension "$process_race_id" --expect-version "$process_race_version" \
+    --expect-capability-version "$process_race_cap" \
+    --expect-package-digest "$process_race_package" \
+    --expect-binding-digest "$process_race_resolution_binding" \
+    > "$2" 2>&1
+}
+
+# With no release coming, only the host's own limit can end a held handshake.
+# Lowered to 2000 ms for this one command, it must abandon the handshake and
+# report that it did.
+process_race_out="$TMP_ROOT/process-retire-race-abandon.out"
+rm -f "$process_race_marker" "$process_race_release"
+FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS=2000 process_race_event result.classify "$process_race_out" &
+process_race_start_pid=$!
+wait_until "$process_race_start_pid" false || true
+! kill -0 "$process_race_start_pid" 2>/dev/null || fail "the host never abandoned a handshake held past its limit"
+process_race_abandon_rc=0
+wait "$process_race_start_pid" || process_race_abandon_rc=$?
+process_race_start_pid=
+[ "$process_race_abandon_rc" -ne 0 ] || fail "a handshake held past the host's limit still succeeded"
+assert_contains "$(cat "$process_race_out")" "extension handshake exceeded 2000 ms" "the host did not report abandoning the held handshake"
+pass "the host abandons a handshake held past its limit"
+# A package slower to start than that limit is abandoned before it takes the
+# marker, so leave the release in place: otherwise the next handshake, a
+# registration's, would take the marker and block with nothing to release it.
+touch "$process_race_release"
+
 for process_race_operation in result.classify result.terminal result.silent; do
   process_race_guard="process-race-${process_race_operation#result.}"
   process_race_registration=$(FM_HOME="$H_PROCESS_RETIRE_RACE" "$PROCEVENT" register-extension ext-process-retire-race "$process_race_guard" --config-ref good)
   process_race_owner=$(printf '%s\n' "$process_race_registration" | sed -n 's/^owner-token: //p')
-  process_race_attempt=0
-  while :; do
-    process_race_attempt=$((process_race_attempt + 1))
-    process_race_out="$TMP_ROOT/process-retire-race-${process_race_operation#result.}.out"
-    rm -f "$process_race_marker" "$process_race_release"
-    FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" process-event ext-process-retire-race "$process_race_operation" \
-      --result-file "$process_race_result" \
-      --expect-extension "$process_race_id" --expect-version "$process_race_version" \
-      --expect-capability-version "$process_race_cap" \
-      --expect-package-digest "$process_race_package" \
-      --expect-binding-digest "$process_race_resolution_binding" \
-      > "$process_race_out" 2>&1 &
-    process_race_start_pid=$!
-    wait_for_file "$process_race_marker" "$process_race_start_pid" || fail "$process_race_operation race fixture never reached binding resolution"
-    FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" retire-binding org.example.process-retire-race --if-binding-digest "$process_race_binding" \
-      > "$TMP_ROOT/process-retire-race-${process_race_operation#result.}-retire.out" 2>&1 &
-    process_race_retire_pid=$!
-    process_race_retire_held=1
-    process_race_forced=0
-    if [ "$process_race_operation" = result.classify ] && [ "$process_race_attempt" -eq 1 ]; then
-      process_race_forced=1
-      process_race_hold_past_handshake "$process_race_start_pid" "$process_race_retire_pid"
-    else
-      sleep 0.2
-      kill -0 "$process_race_retire_pid" 2>/dev/null || process_race_retire_held=0
-    fi
-    touch "$process_race_release"
-    wait "$process_race_start_pid" 2>/dev/null || true
-    process_race_start_pid=
-    process_race_retire_rc=0
-    wait "$process_race_retire_pid" || process_race_retire_rc=$?
-    process_race_retire_pid=
-    [ "$process_race_retire_rc" -ne 0 ] || fail "retirement crossed a reserved $process_race_operation invocation"
-    assert_contains "$(cat "$TMP_ROOT/process-retire-race-${process_race_operation#result.}-retire.out")" "still owns process-event registration" \
-      "retirement did not observe the $process_race_operation registration"
-    if grep -q 'extension handshake exceeded' "$process_race_out"; then
-      [ "$process_race_attempt" -lt "$process_race_attempts" ] \
-        || fail "every $process_race_operation reservation attempt outlived the host's handshake timeout"
-      continue
-    fi
-    [ "$process_race_forced" -eq 0 ] || fail "the forced $process_race_operation stall did not outlast the host's handshake timeout"
-    [ "$process_race_retire_held" -eq 1 ] || fail "binding retirement bypassed $process_race_operation lifecycle reservation"
-    break
-  done
+  process_race_out="$TMP_ROOT/process-retire-race-${process_race_operation#result.}.out"
+  rm -f "$process_race_marker" "$process_race_release"
+  process_race_event "$process_race_operation" "$process_race_out" &
+  process_race_start_pid=$!
+  wait_for_file "$process_race_marker" "$process_race_start_pid" || fail "$process_race_operation race fixture never reached binding resolution"
+  FM_HOME="$H_PROCESS_RETIRE_RACE" "$HOST" retire-binding org.example.process-retire-race --if-binding-digest "$process_race_binding" \
+    > "$TMP_ROOT/process-retire-race-${process_race_operation#result.}-retire.out" 2>&1 &
+  process_race_retire_pid=$!
+  sleep 0.2
+  kill -0 "$process_race_retire_pid" 2>/dev/null || fail "binding retirement bypassed $process_race_operation lifecycle reservation"
+  touch "$process_race_release"
+  wait "$process_race_start_pid" 2>/dev/null || true
+  process_race_start_pid=
+  process_race_retire_rc=0
+  wait "$process_race_retire_pid" || process_race_retire_rc=$?
+  process_race_retire_pid=
+  [ "$process_race_retire_rc" -ne 0 ] || fail "retirement crossed a reserved $process_race_operation invocation"
+  assert_contains "$(cat "$TMP_ROOT/process-retire-race-${process_race_operation#result.}-retire.out")" "still owns process-event registration" \
+    "retirement did not observe the $process_race_operation registration"
+  assert_no_grep 'extension handshake exceeded' "$process_race_out" "the host abandoned a held $process_race_operation handshake within its raised limit"
   FM_HOME="$H_PROCESS_RETIRE_RACE" "$PROCEVENT" retire "$process_race_guard" --if-owner "$process_race_owner" >/dev/null
 done
 process_race_release=
@@ -1588,7 +1579,8 @@ while :; do
   [ "$owner_attempt" -le "$lifecycle_stop_attempts" ] \
     || fail "no attempt stopped the retirement worker before it retired the binding"
   H_LOCK_OWNER="$HOMES/lock-owner-$owner_attempt"; new_home "$H_LOCK_OWNER"
-  owner_bind=$(bind_package "$H_LOCK_OWNER" "$P_LOCK_OWNER" ext-lock-owner)
+  owner_bind=$(bind_package "$H_LOCK_OWNER" "$P_LOCK_OWNER" ext-lock-owner) \
+    || fail "the lock-owner home could not bind its ext-lock-owner fixture"
   owner_binding_digest=$(printf '%s\n' "$owner_bind" | sed -n 's/^binding-digest: //p')
   owner_lock="$H_LOCK_OWNER/state/procevent/.extension-binding-lifecycle.lock"
   owner_retired_record="$H_LOCK_OWNER/data/extensions/retired-bindings/org.example.lock-owner/${owner_binding_digest#sha256:}.json"
@@ -1637,7 +1629,8 @@ while :; do
   [ "$signal_attempt" -le "$lifecycle_stop_attempts" ] \
     || fail "no attempt stopped the signal retirement worker before it retired the binding"
   H_SIGNAL_LOCK="$HOMES/signal-lock-$signal_attempt"; new_home "$H_SIGNAL_LOCK"
-  signal_bind=$(bind_package "$H_SIGNAL_LOCK" "$P_SIGNAL_LOCK" ext-signal-lock)
+  signal_bind=$(bind_package "$H_SIGNAL_LOCK" "$P_SIGNAL_LOCK" ext-signal-lock) \
+    || fail "the signal-lock home could not bind its ext-signal-lock fixture"
   signal_binding_digest=$(printf '%s\n' "$signal_bind" | sed -n 's/^binding-digest: //p')
   signal_lock="$H_SIGNAL_LOCK/state/procevent/.extension-binding-lifecycle.lock"
   signal_retired_record="$H_SIGNAL_LOCK/data/extensions/retired-bindings/org.example.signal-lock/${signal_binding_digest#sha256:}.json"
@@ -1784,7 +1777,8 @@ pass "owner-matched retirement refuses a stale generation and accepts the curren
 
 H_STATE_OVERRIDE="$HOMES/state-override"; new_home "$H_STATE_OVERRIDE"
 STATE_OVERRIDE="$TMP_ROOT/overridden-state"
-override_bind=$(bind_package "$H_STATE_OVERRIDE" "$P_FLOW" ext-flow)
+override_bind=$(bind_package "$H_STATE_OVERRIDE" "$P_FLOW" ext-flow) \
+  || fail "the state-override home could not bind its ext-flow fixture"
 override_bind_digest=$(printf '%s\n' "$override_bind" | sed -n 's/^binding-digest: //p')
 override_registration=$(FM_HOME="$H_STATE_OVERRIDE" FM_STATE_OVERRIDE="$STATE_OVERRIDE" "$PROCEVENT" register-extension ext-flow override-source --config-ref silent-result)
 override_owner=$(printf '%s\n' "$override_registration" | sed -n 's/^owner-token: //p')
@@ -2180,7 +2174,8 @@ if section_enabled lifecycle-invocation-cleanup; then
 P_INVOCATION_CLEANUP="$PACKAGES/invocation-cleanup"
 make_package "$P_INVOCATION_CLEANUP" org.example.invocation-cleanup ext-invocation-cleanup
 H_INVOCATION_CLEANUP="$HOMES/invocation-cleanup"; new_home "$H_INVOCATION_CLEANUP"
-cleanup_bind=$(bind_package "$H_INVOCATION_CLEANUP" "$P_INVOCATION_CLEANUP" ext-invocation-cleanup)
+cleanup_bind=$(bind_package "$H_INVOCATION_CLEANUP" "$P_INVOCATION_CLEANUP" ext-invocation-cleanup) \
+  || fail "the invocation-cleanup home could not bind its ext-invocation-cleanup fixture"
 cleanup_binding_digest=$(printf '%s\n' "$cleanup_bind" | sed -n 's/^binding-digest: //p')
 cleanup_resolution=$(FM_HOME="$H_INVOCATION_CLEANUP" "$HOST" resolve-process-event ext-invocation-cleanup)
 IFS=$'\t' read -r cleanup_schema cleanup_id cleanup_version cleanup_cap cleanup_package cleanup_binding cleanup_extra <<< "$cleanup_resolution"
@@ -2323,6 +2318,12 @@ for remote_file in \
   fm-remote-job-worker.sh; do
   cp "$ROOT/bin/$remote_file" "$REMOTE_ROOT/bin/$remote_file"
 done
+{
+  sed -n '1p' "$ROOT/bin/fm-extension.sh"
+  printf 'export FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS=%s\n' "$FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS"
+  printf 'export FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS=%s\n' "$FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS"
+  sed '1d' "$ROOT/bin/fm-extension.sh"
+} > "$REMOTE_ROOT/bin/fm-extension.sh"
 chmod +x "$REMOTE_ROOT/bin"/fm-*.sh "$REMOTE_ROOT/bin/fm-extension.mjs" "$REMOTE_ROOT/bin/fm-extension-launch-barrier.mjs"
 git -C "$REMOTE_ROOT" init -q -b main
 git -C "$REMOTE_ROOT" config user.email test@example.com
@@ -2596,7 +2597,8 @@ P_REMOTE_OTHER="$PACKAGES/remote-other"
 make_package "$P_REMOTE_OTHER" org.example.remote-other ext-remote-other
 REMOTE_OTHER_TRANSFER="$TMP_ROOT/remote-other-transfer.json"
 FM_HOME="$H_REMOTE_CONTROL" "$HOST" pack-transfer "$P_REMOTE_OTHER" > "$REMOTE_OTHER_TRANSFER"
-remote_other_bind=$(remote_receive_file_direct "$REMOTE_OTHER_TRANSFER" ext-remote-other)
+remote_other_bind=$(remote_receive_file_direct "$REMOTE_OTHER_TRANSFER" ext-remote-other) \
+  || fail "unrelated remote binding was not made"
 remote_other_transfer=$(printf '%s\n' "$remote_other_bind" | sed -n 's/^transfer-digest: //p')
 remote_other_binding=$(printf '%s\n' "$remote_other_bind" | sed -n 's/^binding-digest: //p')
 remote_binding_path="$H_REMOTE/config/extensions.d/org.example.remote.json"
