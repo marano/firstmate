@@ -2,6 +2,11 @@
 # Bind an intentional custom watcher check to its current bytes.
 # Usage: fm-check-register.sh <id>
 # Retire with fm-check-unregister.sh <id>; do not hand-compose an rm.
+# A custom check is firstmate's own state/<id>.check.sh: an ordinary single-link
+# mode-0700 file that prints one line only when firstmate should wake, prints
+# nothing otherwise, and finishes before FM_CHECK_TIMEOUT. Write it, then bind
+# its current bytes here before the watcher may execute it; a spawned task's
+# check is also retired by bin/fm-teardown.sh.
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

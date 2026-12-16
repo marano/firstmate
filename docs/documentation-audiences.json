@@ -173,6 +173,25 @@
       ]
     },
     {
+      "source": "AGENTS.md",
+      "target": "bin/fm-dod-lib.sh"
+    },
+    {
+      "source": "AGENTS.md",
+      "target": "bin/fm-crew-state.sh"
+    },
+    {
+      "source": "AGENTS.md",
+      "target": "bin/fm-pr-check.sh"
+    },
+    {
+      "source": "AGENTS.md",
+      "target": "docs/agent-control.md",
+      "contains": [
+        "## Freeing a concurrency slot at done"
+      ]
+    },
+    {
       "source": "docs/configuration.md",
       "target": "docs/herdr-backend.md",
       "contains": [

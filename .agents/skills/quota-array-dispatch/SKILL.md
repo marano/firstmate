@@ -13,7 +13,7 @@ metadata:
 # quota-array-dispatch
 
 This skill is the single owner of the completion-aware profile-array selection procedure.
-`AGENTS.md` section 4 keeps only the always-loaded dispatch intake boundary, this skill's load trigger, and the malformed-configuration refusal, which fires at every dispatch intake whether or not an array matched.
+`AGENTS.md` keeps only the always-loaded dispatch intake boundary and the malformed-configuration refusal in section 4 and this skill's load trigger in section 13, and that refusal fires at every dispatch intake whether or not an array matched.
 This skill owns everything else about resolving an array, including the every-candidate accounting and the strongest-reasoning and tie safety rules.
 `harness-adapters` owns harness verification, model/provider discovery, and effort fallback.
 `quota-axi` owns how model or product windows relate to their bounding account windows and remains data-only: it publishes `spendPriority` as a comparable scalar and never recommends, selects, ranks, or infers a route.

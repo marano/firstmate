@@ -2,7 +2,7 @@
 name: ask-user-authority
 description: >-
   Agent-only decision procedure for ask-user findings.
-  Use before deciding any ask-user finding.
+  Use before deciding, or relaying an answer to, any ask-user finding.
   This skill is the single owner of finding-decision policy: firstmate always applies judgment, decides findings that are unambiguous toward accepted intent, and escalates only genuinely ambiguous, expanding, or destructive ones.
   Finding authority is this skill's criteria, not the project's yolo posture.
 user-invocable: false
@@ -36,6 +36,13 @@ A decision binds to the run and findings its decision key names; the same findin
    - repeated same-theme findings when incremental corrections are preserving a questionable abstraction rather than closing independent defects
    - destructive, irreversible, and genuinely security-sensitive choices, which always escalate under the stronger existing captain boundary
 5. Treat labels such as correctness, security, fail-closed, high-risk, or required as evidence about the finding, never as authority to broaden the task.
+
+## Deliver the decision
+
+Whether firstmate decided the finding or the captain answered its escalation, send the same worker one exact decision through `bin/fm-send.sh`, passing `--resolve-key` with the gate's decision key so the worker's open decision record closes at answer time.
+The decision names the decision key, the step, the action, the affected finding IDs, instructions where the action needs them, and the exact `no-mistakes axi respond` command the worker runs.
+Require the matching `resolved` event, forbid `--yes`, and require the worker to process every synchronous return until completion or a genuinely new escalation.
+Resume fleet supervision immediately after the decision lands.
 
 ## Captain-facing escalation
 
