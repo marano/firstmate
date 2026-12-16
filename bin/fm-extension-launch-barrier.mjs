@@ -14,7 +14,6 @@ import path from "node:path";
 const READY_SCHEMA = "firstmate.extension-invocation-ready.v1";
 const OWNER_SCHEMA = "firstmate.extension-invocation-owner.v1";
 const RELEASE_SCHEMA = "firstmate.extension-invocation-release.v1";
-const STARTUP_WAIT_MS = 5000;
 const MAX_CONTROL_BYTES = 16384;
 const POLL_MS = 20;
 
@@ -67,8 +66,8 @@ function pidAlive(pid) {
 }
 
 async function main() {
-  const [token, ownerFile, readyFile, releaseFile, hostPidRaw, entrypoint, cwd, verb, ...extra] = process.argv.slice(2);
-  if (extra.length || !ownerFile || !readyFile || !releaseFile || !token || !hostPidRaw || !entrypoint || !cwd || !verb) {
+  const [token, ownerFile, readyFile, releaseFile, hostPidRaw, entrypoint, cwd, verb, startupWaitMs, ...extra] = process.argv.slice(2);
+  if (extra.length || !ownerFile || !readyFile || !releaseFile || !token || !hostPidRaw || !entrypoint || !cwd || !verb || !startupWaitMs) {
     die("invalid launch arguments");
   }
   if (![ownerFile, readyFile, releaseFile, entrypoint, cwd].every(path.isAbsolute)) die("launch paths must be absolute");
@@ -86,7 +85,7 @@ async function main() {
     group_identity: identity,
   });
 
-  const deadline = Date.now() + STARTUP_WAIT_MS;
+  const deadline = Date.now() + Number(startupWaitMs);
   let release;
   while (Date.now() < deadline) {
     if (!pidAlive(hostPid)) process.exit(125);

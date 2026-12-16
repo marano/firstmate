@@ -109,13 +109,22 @@ const MAX_TRANSFER_ENTRIES = 128;
 const MAX_TRANSFER_FILE_BYTES = 256 * 1024;
 const MAX_TRANSFER_PACKAGE_BYTES = 512 * 1024;
 const MAX_BINDINGS = 128;
-const HANDSHAKE_TIMEOUT_MS = 5000;
+// Test-only overrides of the fixed 5000 ms startup limits. A loaded runner can
+// take longer than that to start the node and package chain, so
+// tests/fm-extension-binding.test.sh raises them for its fixtures, and lowers
+// only the handshake limit for the check that needs it to expire. The launch
+// limit bounds both the wait for the launch barrier's readiness and the
+// barrier's own wait for its release, which the host passes to it. A value other than a whole number of milliseconds
+// from 100 to 3600000 is ignored.
+const HANDSHAKE_LIMIT_ENV = "FM_EXTENSION_TEST_HANDSHAKE_TIMEOUT_MS";
+const LAUNCH_LIMIT_ENV = "FM_EXTENSION_TEST_LAUNCH_TIMEOUT_MS";
+const HANDSHAKE_TIMEOUT_MS = startupLimitMs(process.env[HANDSHAKE_LIMIT_ENV]);
 const DEFAULT_TIMEOUT_MS = 300000;
 const MIN_TIMEOUT_MS = 100;
 const MAX_TIMEOUT_MS = 3600000;
 const TERMINATE_GRACE_MS = 250;
 const CLEANUP_WAIT_MS = 2000;
-const LAUNCH_READY_WAIT_MS = 5000;
+const LAUNCH_READY_WAIT_MS = startupLimitMs(process.env[LAUNCH_LIMIT_ENV]);
 const INVOCATION_POLL_MS = 20;
 const CONSENT_NAMES = ["network", "credential-store", "task-metadata", "artifact-references"];
 const RESPONSE_ERROR_CODES = new Set(["invalid-request", "incompatible", "conflict", "unavailable", "internal"]);
@@ -123,6 +132,20 @@ const ID_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const ADAPTER_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER_RE = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
+
+function startupLimitMs(raw) {
+  if (!/^[1-9][0-9]{2,6}$/u.test(raw || "")) return 5000;
+  const value = Number(raw);
+  return value <= 3600000 ? value : 5000;
+}
+
+// Carries the startup limit overrides into a lifecycle worker's otherwise fixed
+// environment.
+function passStartupLimits(env) {
+  for (const name of [HANDSHAKE_LIMIT_ENV, LAUNCH_LIMIT_ENV]) {
+    if (process.env[name]) env[name] = process.env[name];
+  }
+}
 const REQUEST_ID_RE = /^sha256:[0-9a-f]{64}$/;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const fstatAsync = promisify(fstat);
@@ -1284,6 +1307,7 @@ async function reserveInvocation(home, record, verb, request, statePath) {
       record.packageInfo.entrypoint,
       record.packageInfo.root,
       verb,
+      String(LAUNCH_READY_WAIT_MS),
     ], {
       cwd: record.packageInfo.root,
       detached: true,
@@ -2353,6 +2377,7 @@ async function runLifecycleProcessEvent(args) {
   if (process.env.FM_STATE_OVERRIDE) env.FM_STATE_OVERRIDE = process.env.FM_STATE_OVERRIDE;
   if (process.env.XDG_STATE_HOME) env.XDG_STATE_HOME = process.env.XDG_STATE_HOME;
   if (process.env.FM_PROCEVENT_CAPTURE_SOURCE_LOCK_HELD === "1") env.FM_PROCEVENT_CAPTURE_SOURCE_LOCK_HELD = "1";
+  passStartupLimits(env);
   const child = spawn(command, ["extension-process-event", ...args], {
     cwd: CODE_ROOT,
     env,
@@ -2394,6 +2419,7 @@ async function runLifecycleBinding(commandName, args) {
   if (process.env.XDG_STATE_HOME) env.XDG_STATE_HOME = process.env.XDG_STATE_HOME;
   if (process.env.FM_PROCEVENT_CLAIM_ROOT) env.FM_PROCEVENT_CLAIM_ROOT = process.env.FM_PROCEVENT_CLAIM_ROOT;
   if (process.env.FM_EXTENSION_TEST_PUBLISH_PAUSE) env.FM_EXTENSION_TEST_PUBLISH_PAUSE = process.env.FM_EXTENSION_TEST_PUBLISH_PAUSE;
+  passStartupLimits(env);
   const child = spawn(command, ["extension-bind", commandName, ...args], {
     cwd: CODE_ROOT,
     env,
