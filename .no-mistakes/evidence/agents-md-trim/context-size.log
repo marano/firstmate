@@ -1,0 +1,4 @@
+AGENTS.md bytes: base 227ca80 = 62951, target 430485a = 39387
+Fresh live session, same one-line prompt, first-request prompt tokens (cache creation):
+base: 33062
+target: 25239

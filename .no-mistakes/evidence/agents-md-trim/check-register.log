@@ -1,0 +1,11 @@
+$ fm-check-register.sh demo   (mode 0644)
+error: custom check is unavailable
+exit=1
+$ fm-check-register.sh demo   (two hard links)
+error: custom check is unavailable
+exit=1
+$ fm-check-register.sh demo   (single link, 0700)
+registered: state/demo.check.sh
+exit=0
+unregistered: state/demo.check.sh
+unregister exit=0
