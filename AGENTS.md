@@ -125,7 +125,7 @@ Record the mode, `yolo` posture, and any deviation's one-line reason in the back
 
 Treat file or subsystem overlap as a risk signal, not a reason to wait: dispatch isolated work immediately with no concurrency cap when each change can be independently implemented and validated and the delivery path can reconcile ordinary conflicts.
 Serialize only for a true semantic dependency, shared mutable external state, incompatible concurrent migration, or another concrete condition that makes independent progress unsafe; same-file editing alone is insufficient.
-A change that only must not ship before another, such as documentation of an unreleased change, is no such dependency: dispatch it now and hold its merge (`bin/fm-captain-hold.sh hold` once dispatched; `bin/fm-merge-hold-lib.sh` owns why a PR waits), keeping blocked-by edges for work that cannot start.
+A change that only must not ship before another, such as documentation of an unreleased change, is no such dependency: dispatch it now and hold its merge (`bin/fm-tasks-axi.sh hold <id> --kind external --reason <reason>` once dispatched; `bin/fm-merge-hold-lib.sh` owns why a PR waits), keeping blocked-by edges for work that cannot start.
 
 ### Dispatch and supervision handoff
 
