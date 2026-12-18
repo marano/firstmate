@@ -93,7 +93,9 @@
 # Before either forge merge, the task's existing per-task control lock
 # serializes the captain-hold check through the forge command. A still-held or
 # unreadable row refuses before that command, so a captain approval must be
-# recorded as an `answer --release` before this entrypoint is invoked. While
+# recorded as an `answer --release` before this entrypoint is invoked. An
+# active `external` backlog hold refuses at the same point until
+# `bin/fm-tasks-axi.sh unhold <id>` releases it. While
 # state/.afk-contract exists, a merge for this task also proceeds only if its
 # meta yolo=on or its id is in that record's merge-grant list; otherwise it is
 # held for the captain return. An unreadable record refuses rather than being
@@ -122,7 +124,7 @@
 # --remove-source-branch) are refused by default; --attended-override, parsed
 # before the optional -- separator, re-enables those forge flags for an
 # explicit captain instruction and never skips the live green check, the
-# away-grant check, or a captain hold.
+# away-grant check, a captain hold, or an external hold.
 #
 # Instead of leaning on those forge flags, this script deletes the pull
 # request's own head branch itself, strictly after the forge has confirmed the
@@ -1561,6 +1563,7 @@ require_current_away_authority || away_status=$?
 require_recorded_pr_identity || exit 1
 record_pr_metadata || exit 1
 require_released_captain_hold || exit 1
+fm_merge_hold_refuse_external "$DATA" "$ID" || exit 1
 
 # Accepted confused-agent-grade limitation, as in bin/fm-lease-lib.sh, not an
 # oversight: if this lock-owning shell dies while its gh or glab child lives,

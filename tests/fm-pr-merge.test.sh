@@ -3608,6 +3608,37 @@ test_absent_backlog_still_merges() {
   pass "fm-pr-merge proceeds when the home carries no backlog at all"
 }
 
+test_external_hold_refuses_the_merge_until_unhold() {
+  local case_dir rc
+  case_dir=$(make_case external-hold-refuses)
+  mkdir -p "$case_dir/wt"
+  add_gh_mocks "$case_dir" 6363636363636363636363636363636363636363
+  : > "$case_dir/gh-axi.log"
+  fm_tasks_axi_in_case "$case_dir" add task-x1 'Held delivery' --kind ship
+  fm_tasks_axi_in_case "$case_dir" hold task-x1 --kind external \
+    --reason 'the described change has not shipped'
+
+  set +e
+  run_pr_merge "$case_dir" task-x1 https://github.com/example/repo/pull/63 \
+    > "$case_dir/stdout" 2> "$case_dir/stderr"
+  rc=$?
+  set -e
+
+  expect_code 1 "$rc" "external-hold-refuses: an externally held task must not merge"
+  assert_grep 'held on an outside party: the described change has not shipped' "$case_dir/stderr" \
+    "external-hold-refuses: the refusal did not name the hold reason"
+  assert_grep 'bin/fm-tasks-axi.sh unhold task-x1' "$case_dir/stderr" \
+    "external-hold-refuses: the refusal did not name the release command"
+  assert_no_grep 'pr merge' "$case_dir/gh.log" "external-hold-refuses: gh pr merge ran on a held task"
+
+  fm_tasks_axi_in_case "$case_dir" unhold task-x1
+  run_pr_merge "$case_dir" task-x1 https://github.com/example/repo/pull/63 \
+    > "$case_dir/stdout" 2> "$case_dir/stderr" \
+    || fail "external-hold-refuses: unhold should permit the merge"$'\n'"$(cat "$case_dir/stderr")"
+  assert_logged_gh_merge "$case_dir" 63 example/repo --squash
+  pass "fm-pr-merge refuses an externally held task until unhold"
+}
+
 test_unreadable_backlog_refuses_the_merge() {
   local case_dir rc
   case_dir=$(make_case unreadable-backlog-refuses)
@@ -4895,6 +4926,7 @@ test_distinct_merged_prs_keep_distinct_wakes
 test_uncommitted_marker_retry_is_never_silent
 test_secondmate_without_parent_binding_is_loud
 test_absent_backlog_still_merges
+test_external_hold_refuses_the_merge_until_unhold
 test_unreadable_backlog_refuses_the_merge
 test_unreadable_backend_config_refuses_the_merge
 test_unreadable_user_backend_config_refuses_the_merge

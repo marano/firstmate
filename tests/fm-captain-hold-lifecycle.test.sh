@@ -3371,6 +3371,50 @@ test_local_merge_entrypoint_separates_an_unreadable_record_from_an_absent_one() 
   pass "the local merge entrypoint separates an unreadable authority record from an absent one"
 }
 
+test_local_merge_entrypoint_refuses_an_externally_held_task_until_unhold() {
+  local home id repo wt before rc
+  home=$(make_home external-held-local)
+  id=sample-external-local
+  repo="$home/projects/sample-local"
+  wt="$home/projects/$id"
+  fm_git_worktree "$repo" "$wt" "fm/$id"
+  printf 'held local delivery\n' > "$wt/local.txt"
+  git -C "$wt" add local.txt
+  git -C "$wt" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' \
+    commit -qm 'held local delivery'
+  fm_write_meta "$home/state/$id.meta" \
+    "window=firstmate:fm-$id" "endpoint_task_id=$id" "worktree=$wt" \
+    "project=$repo" "harness=codex" "kind=ship" "mode=local-only" \
+    "spawn_gen=fixture-$id"
+  tasks_in "$home" add "$id" 'Held local delivery' --kind ship >/dev/null
+  tasks_in "$home" hold "$id" --kind external --reason 'the described change has not shipped' >/dev/null
+  before=$(git -C "$repo" rev-parse main)
+
+  set +e
+  PATH="$home/fakebin:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" \
+    FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" \
+    FM_CONFIG_OVERRIDE="$home/config" "$ROOT/bin/fm-merge-local.sh" "$id" \
+    > "$home/held-local.out" 2> "$home/held-local.err"
+  rc=$?
+  set -e
+  [ "$rc" -ne 0 ] || fail "the local merge entrypoint accepted an externally held task"
+  [ "$(git -C "$repo" rev-parse main)" = "$before" ] \
+    || fail "the local merge entrypoint moved main for an externally held task"
+  assert_grep 'held on an outside party: the described change has not shipped' "$home/held-local.err" \
+    "the local merge refusal did not name the hold reason"
+  assert_grep "bin/fm-tasks-axi.sh unhold $id" "$home/held-local.err" \
+    "the local merge refusal did not name the release command"
+
+  tasks_in "$home" unhold "$id" >/dev/null
+  PATH="$home/fakebin:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" \
+    FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" \
+    FM_CONFIG_OVERRIDE="$home/config" "$ROOT/bin/fm-merge-local.sh" "$id" \
+    > "$home/released-local.out" 2> "$home/released-local.err" \
+    || fail "the local merge entrypoint refused after unhold: $(cat "$home/released-local.err")"
+  [ "$(git -C "$repo" rev-parse main)" != "$before" ] || fail "the released task did not land"
+  pass "the local merge entrypoint refuses an externally held task until unhold"
+}
+
 test_merge_entrypoints_validate_identity_and_state_before_locking() {
   local home pr_state local_state bad_id rc
   home=$(make_home invalid-merge-entrypoint-inputs)
@@ -4054,6 +4098,7 @@ test_pr_merge_entrypoint_refuses_a_captain_held_task
 test_local_merge_entrypoint_refuses_a_captain_held_task
 test_pr_merge_entrypoint_separates_an_unreadable_record_from_an_absent_one
 test_local_merge_entrypoint_separates_an_unreadable_record_from_an_absent_one
+test_local_merge_entrypoint_refuses_an_externally_held_task_until_unhold
 test_merge_entrypoints_validate_identity_and_state_before_locking
 test_merge_entrypoints_refuse_a_reused_task_incarnation
 test_merge_entrypoints_serialize_forced_teardown_before_task_reads
