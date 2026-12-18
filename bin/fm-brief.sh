@@ -88,6 +88,10 @@
 # issue and never a closing keyword, because firstmate closes the issue itself at
 # merge (bin/fm-github-issue-lib.sh owns the mirror). A home with no backlog, or
 # an item with no issue, adds nothing.
+# Ship briefs for the repo names bluejam-app-web and bluejam-platform also carry
+# a targeted-local-gate rule after the Rules section's mutex rule, because a
+# whole local suite holds every build slot; other repo names and scout briefs do
+# not. The wording lives only in the ship path's LOCAL_GATE_RULE below.
 # Refuses to overwrite an existing brief.
 set -eu
 
@@ -649,6 +653,30 @@ if [ "$MODE" != local-only ]; then
   ISSUE_LINE=$(brief_issue_line "${ISSUE_IDS[@]}")
 fi
 
+# Rule 9, only for the projects whose whole local suite starves this machine.
+# Empty for every other repo name, so their briefs carry nothing extra.
+LOCAL_GATE=
+LOCAL_GATE_EXTRA=
+case "$REPO" in
+  bluejam-app-web)
+    LOCAL_GATE="the targeted tests for the files you changed plus typecheck and lint"
+    LOCAL_GATE_EXTRA=$'\n'"   To update snapshots use \`vitest run <path> -u\`, never \`vitest -u <path>\`, which runs everything."
+    ;;
+  bluejam-platform)
+    LOCAL_GATE="the changed modules' checks plus test compiles of their dependents"
+    ;;
+esac
+LOCAL_GATE_RULE=
+if [ -n "$LOCAL_GATE" ]; then
+  IFS= read -r -d '' LOCAL_GATE_RULE <<EOF || true
+
+9. Never run the whole local suite (such as \`pnpm test\` with no path, or a full CI script, whatever rule 8's example shows):
+   it holds the build slots long enough to stall every other worker.
+   Your local gate is $LOCAL_GATE, each under \`mutex\`; CI runs the rest.$LOCAL_GATE_EXTRA
+EOF
+  LOCAL_GATE_RULE=${LOCAL_GATE_RULE%$'\n'}
+fi
+
 cat > "$BRIEF" <<EOF
 You are a crewmate: an autonomous worker agent managed by firstmate. Work on your own; do not wait for a human.
 
@@ -705,7 +733,7 @@ $ASK_USER_BLOCK
    going. A drive-call error, timeout, slow read, or generic unreachability is NOT a daemon error:
    the daemon accepts \`respond\` immediately and runs the round in the background, so a killed or
    timed-out call was only waiting for a read while the run kept working.
-$MUTEX_RULE
+$MUTEX_RULE$LOCAL_GATE_RULE
 
 $INBOX_SECTION
 
