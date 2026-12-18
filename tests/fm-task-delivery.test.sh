@@ -618,6 +618,37 @@ STUB
   pass "fm-promote: a promoted worker receives the same mode-specific delivery contract a briefed one does"
 }
 
+test_promotion_carries_the_local_gate_only_for_its_projects() {
+  local home repo id file
+  home="$TMP_ROOT/promote-gate/home"
+  mkdir -p "$home/state"
+  for repo in bluejam-app-web bluejam-platform some-proj; do
+    id="gate-$repo"
+    write_brief "$home" "$id"
+    printf 'window=fm-%s\nkind=scout\nworktree=/tmp/wt\nproject=/tmp/projects/%s\n' "$id" "$repo" \
+      > "$home/state/$id.meta"
+    FM_HOME="$home" "$PROMOTE" "$id" --mode no-mistakes --yolo off >/dev/null 2>&1 \
+      || fail "$repo: promotion should succeed"
+  done
+
+  # The delivered instructions and the relaunch brief must both carry the rule.
+  for file in ship-instructions.md brief.md; do
+    assert_grep "Never run the whole local suite" "$home/data/gate-bluejam-app-web/$file" \
+      "app-web promoted $file lost the local-gate rule"
+    assert_grep "targeted tests for the files you changed plus typecheck and lint, each under \`mutex\`; CI runs the rest" \
+      "$home/data/gate-bluejam-app-web/$file" "app-web promoted $file does not name its local gate"
+    assert_grep "Never run the whole local suite" "$home/data/gate-bluejam-platform/$file" \
+      "platform promoted $file lost the local-gate rule"
+    assert_grep "changed modules' checks plus test compiles of their dependents, each under \`mutex\`; CI runs the rest" \
+      "$home/data/gate-bluejam-platform/$file" "platform promoted $file does not name its local gate"
+    assert_no_grep "Never run the whole local suite" "$home/data/gate-some-proj/$file" \
+      "another repo's promoted $file gained the local-gate rule"
+    assert_no_grep "local gate is" "$home/data/gate-some-proj/$file" \
+      "another repo's promoted $file names a local gate"
+  done
+  pass "fm-promote: only app-web and platform promotions carry their targeted local gate"
+}
+
 # The registry parser survives for the mechanical consumers only. It accepts the
 # conditional policy, maps it to its most rigorous leg for them, and exposes the
 # raw annotation for the one caller that must tell a policy from a flat mode.
@@ -1173,6 +1204,7 @@ test_promote_requires_and_records_the_delivery_contract
 test_promotion_faces_the_grouping_guard
 test_promote_refuses_a_symlinked_task_record
 test_promotion_delivers_the_real_definition_of_done
+test_promotion_carries_the_local_gate_only_for_its_projects
 test_project_mode_maps_the_conditional_policy
 test_spawn_and_promote_require_filled_task_subsections
 echo "# all fm-task-delivery tests passed"

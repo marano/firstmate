@@ -19,6 +19,8 @@
 # addresses, quotes, or attributes the captain (bin/fm-dod-lib.sh). A
 # pre-subsection scout brief contributes only Task lines explicitly marked as
 # captain words to intent.
+# When the task record's project directory is a repo name bin/fm-dod-lib.sh's
+# fm_local_gate_rule covers, both also carry that rule.
 # A scout records no delivery posture, so promotion is where this task's delivery
 # contract is decided: --mode and --yolo are REQUIRED and written into the meta
 # alongside the kind= flip. Firstmate resolves both at promotion time, having just
@@ -227,6 +229,8 @@ PROMOTION_ASK_USER_BLOCK=
 if [ "$MODE" = no-mistakes ]; then
   PROMOTION_ASK_USER_BLOCK=$(fm_ask_user_escalation_block "$DATA" "$ID")
 fi
+PROMOTE_PROJECT=$(grep '^project=' "$META" | tail -1 | cut -d= -f2- || true)
+PROMOTION_LOCAL_GATE_RULE=$(fm_local_gate_rule "${PROMOTE_PROJECT##*/}")
 IFS= read -r -d '' PROMOTION_SHIP_SPEC <<EOF || true
 If these promotion steps were already completed before a relaunch, preserve the existing \`fm/$ID\` branch and continue from its current state; do not repeat them destructively.
 1. **Verify isolation before anything else.** Run \`pwd -P\` and \`git rev-parse --show-toplevel\`; both must resolve to the disposable task worktree you were launched in, such as a treehouse pool path or an Orca-managed worktree, not the primary checkout firstmate operates from. If either does not resolve to the worktree you were launched in, stop and escalate to firstmate.
@@ -249,6 +253,7 @@ The mode-specific Definition of done below is the current delivery contract.
 # Current ship safety rule
 EOF
   fm_ship_rule_one "$MODE" "$ID"
+  [ -z "$PROMOTION_LOCAL_GATE_RULE" ] || printf '%s\n' "$PROMOTION_LOCAL_GATE_RULE"
   if [ -n "$PROMOTION_ASK_USER_BLOCK" ]; then
     printf '\nThe no-mistakes ask-user escalation below supersedes the scout rule 6 escalation shape.\n'
     printf '%s\n' "$PROMOTION_ASK_USER_BLOCK"

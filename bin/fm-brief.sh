@@ -91,7 +91,7 @@
 # Ship briefs for the repo names bluejam-app-web and bluejam-platform also carry
 # a targeted-local-gate rule after the Rules section's mutex rule, because a
 # whole local suite holds every build slot; other repo names and scout briefs do
-# not. The wording lives only in the ship path's LOCAL_GATE_RULE below.
+# not. bin/fm-dod-lib.sh's fm_local_gate_rule owns the wording and the repo names.
 # Refuses to overwrite an existing brief.
 set -eu
 
@@ -653,29 +653,10 @@ if [ "$MODE" != local-only ]; then
   ISSUE_LINE=$(brief_issue_line "${ISSUE_IDS[@]}")
 fi
 
-# Rule 9, only for the projects whose whole local suite starves this machine.
-# Empty for every other repo name, so their briefs carry nothing extra.
-LOCAL_GATE=
-LOCAL_GATE_EXTRA=
-case "$REPO" in
-  bluejam-app-web)
-    LOCAL_GATE="the targeted tests for the files you changed plus typecheck and lint"
-    LOCAL_GATE_EXTRA=$'\n'"   To update snapshots use \`vitest run <path> -u\`, never \`vitest -u <path>\`, which runs everything."
-    ;;
-  bluejam-platform)
-    LOCAL_GATE="the changed modules' checks plus test compiles of their dependents"
-    ;;
-esac
-LOCAL_GATE_RULE=
-if [ -n "$LOCAL_GATE" ]; then
-  IFS= read -r -d '' LOCAL_GATE_RULE <<EOF || true
-
-9. Never run the whole local suite (such as \`pnpm test\` with no path, or a full CI script, whatever rule 8's example shows):
-   it holds the build slots long enough to stall every other worker.
-   Your local gate is $LOCAL_GATE, each under \`mutex\`; CI runs the rest.$LOCAL_GATE_EXTRA
-EOF
-  LOCAL_GATE_RULE=${LOCAL_GATE_RULE%$'\n'}
-fi
+# Rule 9, empty for every repo name bin/fm-dod-lib.sh's fm_local_gate_rule does
+# not cover.
+LOCAL_GATE_RULE=$(fm_local_gate_rule "$REPO")
+[ -z "$LOCAL_GATE_RULE" ] || LOCAL_GATE_RULE=$'\n'$LOCAL_GATE_RULE
 
 cat > "$BRIEF" <<EOF
 You are a crewmate: an autonomous worker agent managed by firstmate. Work on your own; do not wait for a human.
