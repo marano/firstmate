@@ -61,8 +61,7 @@ Count contracts, not tickets: tickets that apply one shared change across many s
 Each pull request beyond the first needs its reason recorded there - the job outgrows one reviewer, or one part could need reverting without the rest.
 `bin/fm-spawn.sh --help` owns the plan's grammar.
 
-Order chunks that must land in sequence with an ordinary dependency edge between
-their unit rows.
+Order a chunk that cannot start until an earlier one lands with an ordinary dependency edge between their unit rows; `AGENTS.md` section 7 owns work that only has to ship later.
 A blocker only resolves when the blocking work is Done, so when the earlier
 chunk has frozen the contract the later one needs, release it yourself with
 `tasks-axi unblock` rather than waiting for the merge.
