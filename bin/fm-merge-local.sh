@@ -12,8 +12,9 @@
 # The task's existing per-task control lock serializes the captain-hold check
 # through that fast-forward. A still-held or unreadable row refuses before the
 # merge, so a captain approval must be recorded as an `answer --release` before
-# this entrypoint is invoked. An active `external` backlog hold refuses at the
-# same point until `bin/fm-tasks-axi.sh unhold <id>` releases it.
+# this entrypoint is invoked. An active `external` backlog hold on the task or on
+# any item it delivers refuses at the same point until
+# `bin/fm-tasks-axi.sh unhold <held-id>` releases it.
 # The lock ends when the fast-forward returns;
 # docs/captain-hold-lifecycle.md owns the accepted merge-to-cleanup residual.
 # Before the fast-forward, bin/fm-leak-check.sh reads every commit message on
@@ -175,7 +176,7 @@ case "$hold_status" in
     exit 1
     ;;
 esac
-fm_merge_hold_refuse_external "$DATA" "$ID" || exit 1
+fm_merge_hold_refuse_external "$STATE" "$DATA" "$ID" || exit 1
 merge_status=0
 git -C "$PROJ" merge --ff-only "$BRANCH" >/dev/null || merge_status=$?
 fm_lock_release "$MERGE_CONTROL_LOCK" || true

@@ -163,30 +163,37 @@ fm_merge_hold_backlog_absent() {  # <data-dir>
   [ ! -e "$file" ] && [ ! -L "$file" ]
 }
 
-# Returns 0 when the task carries no active `external` hold, and 1 after
-# printing the refusal when it does or when that cannot be read.
-fm_merge_hold_refuse_external() {  # <data-dir> <task-id>
-  local data=${1-} id=${2-} state held reason
+# Returns 0 when neither the task nor any item it delivers carries an active
+# `external` hold, and 1 after printing the refusal when one does or when that
+# cannot be read.
+fm_merge_hold_refuse_external() {  # <state-dir> <data-dir> <task-id>
+  local meta="${1-}/${3-}.meta" data=${2-} unit=${3-} id state held reason
   if fm_merge_hold_backlog_absent "$data"; then
     return 0
   fi
-  if ! fm_backlog_row_probe "$data" "$id"; then
-    [ "$FM_BACKLOG_ROW_RESULT" != not_found ] || return 0
-    echo "error: could not determine whether task $id is held on an outside party; refusing to merge" >&2
+  if ! fm_backlog_members_of_meta "$meta" "$unit"; then
+    echo "error: $FM_BACKLOG_TRANSITION_ERROR; refusing to merge" >&2
     return 1
   fi
-  read -r state held _ <<EOF_STATE
+  for id in "$unit" "${FM_BACKLOG_TRANSITION_MEMBERS[@]+"${FM_BACKLOG_TRANSITION_MEMBERS[@]}"}"; do
+    if ! fm_backlog_row_probe "$data" "$id"; then
+      [ "$FM_BACKLOG_ROW_RESULT" != not_found ] || continue
+      echo "error: could not determine whether task $id is held on an outside party; refusing to merge" >&2
+      return 1
+    fi
+    read -r state held _ <<EOF_STATE
 $FM_BACKLOG_ROW_STATE
 EOF_STATE
-  [ "$state" != "done" ] && [ "$held" = yes ] && [ "$FM_BACKLOG_ROW_HOLD_KIND" = external ] || return 0
-  if fm_backlog_row_field "$data" "$id" hold_reason; then
-    reason=$(printf '%s' "$FM_BACKLOG_ROW_FIELD_VALUE" | tr '\n' ' ')
-  else
-    reason='its recorded reason could not be read'
-  fi
-  echo "error: task $id is held on an outside party: $reason" >&2
-  echo "error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold $id, then merge" >&2
-  return 1
+    [ "$state" != "done" ] && [ "$held" = yes ] && [ "$FM_BACKLOG_ROW_HOLD_KIND" = external ] || continue
+    if fm_backlog_row_field "$data" "$id" hold_reason; then
+      reason=$(printf '%s' "$FM_BACKLOG_ROW_FIELD_VALUE" | tr '\n' ' ')
+    else
+      reason='its recorded reason could not be read'
+    fi
+    echo "error: task $id is held on an outside party: $reason" >&2
+    echo "error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold $id, then merge" >&2
+    return 1
+  done
 }
 
 # Read every input for one task and publish its reasons in FM_MERGE_HOLD_REASONS
