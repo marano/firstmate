@@ -47,7 +47,8 @@
 #                          behind it and standing authority cannot cover it
 #                          (bin/fm-pr-merge.sh owns that refusal)
 #   recorded_hold          an explicit backlog hold on the task, with its kind
-#                          and its recorded reason
+#                          and its recorded reason, plus one line for each item
+#                          the task delivers that carries an active external hold
 #   hold_unreadable        whether the task's backlog row holds it could not be
 #                          read (fm_merge_hold_task only)
 #
@@ -163,11 +164,38 @@ fm_merge_hold_backlog_absent() {  # <data-dir>
   [ ! -e "$file" ] && [ ! -L "$file" ]
 }
 
+# Returns 0 when the row carries an active `external` hold, with its reason in
+# FM_MERGE_HOLD_EXTERNAL_REASON; 1 when it does not or there is no such row; and
+# 2 when the row cannot be read.
+FM_MERGE_HOLD_EXTERNAL_REASON=
+fm_merge_hold_external_row() {  # <data-dir> <id>
+  local data=${1-} id=${2-} state held
+  FM_MERGE_HOLD_EXTERNAL_REASON=
+  if ! fm_backlog_row_probe "$data" "$id"; then
+    [ "$FM_BACKLOG_ROW_RESULT" != not_found ] || return 1
+    return 2
+  fi
+  read -r state held _ <<EOF_STATE
+$FM_BACKLOG_ROW_STATE
+EOF_STATE
+  [ "$state" != "done" ] && [ "$held" = yes ] && [ "$FM_BACKLOG_ROW_HOLD_KIND" = external ] || return 1
+  if fm_backlog_row_field "$data" "$id" hold_reason; then
+    FM_MERGE_HOLD_EXTERNAL_REASON=$(printf '%s' "$FM_BACKLOG_ROW_FIELD_VALUE" | tr '\n' ' ')
+  else
+    FM_MERGE_HOLD_EXTERNAL_REASON='its recorded reason could not be read'
+  fi
+}
+
+# The report line for one delivered item's external hold.
+fm_merge_hold_member_reason() {  # <member-id> <hold-reason>
+  printf 'recorded_hold\tdelivered item %s is held on an outside party: %s\n' "${1-}" "${2-}"
+}
+
 # Returns 0 when neither the task nor any item it delivers carries an active
 # `external` hold, and 1 after printing the refusal when one does or when that
 # cannot be read.
 fm_merge_hold_refuse_external() {  # <state-dir> <data-dir> <task-id>
-  local meta="${1-}/${3-}.meta" data=${2-} unit=${3-} id state held reason
+  local meta="${1-}/${3-}.meta" data=${2-} unit=${3-} id status
   if fm_merge_hold_backlog_absent "$data"; then
     return 0
   fi
@@ -176,23 +204,20 @@ fm_merge_hold_refuse_external() {  # <state-dir> <data-dir> <task-id>
     return 1
   fi
   for id in "$unit" "${FM_BACKLOG_TRANSITION_MEMBERS[@]+"${FM_BACKLOG_TRANSITION_MEMBERS[@]}"}"; do
-    if ! fm_backlog_row_probe "$data" "$id"; then
-      [ "$FM_BACKLOG_ROW_RESULT" != not_found ] || continue
-      echo "error: could not determine whether task $id is held on an outside party; refusing to merge" >&2
-      return 1
-    fi
-    read -r state held _ <<EOF_STATE
-$FM_BACKLOG_ROW_STATE
-EOF_STATE
-    [ "$state" != "done" ] && [ "$held" = yes ] && [ "$FM_BACKLOG_ROW_HOLD_KIND" = external ] || continue
-    if fm_backlog_row_field "$data" "$id" hold_reason; then
-      reason=$(printf '%s' "$FM_BACKLOG_ROW_FIELD_VALUE" | tr '\n' ' ')
-    else
-      reason='its recorded reason could not be read'
-    fi
-    echo "error: task $id is held on an outside party: $reason" >&2
-    echo "error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold $id, then merge" >&2
-    return 1
+    status=0
+    fm_merge_hold_external_row "$data" "$id" || status=$?
+    case "$status" in
+      0)
+        echo "error: task $id is held on an outside party: $FM_MERGE_HOLD_EXTERNAL_REASON" >&2
+        echo "error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold $id, then merge" >&2
+        return 1
+        ;;
+      1) ;;
+      *)
+        echo "error: could not determine whether task $id is held on an outside party; refusing to merge" >&2
+        return 1
+        ;;
+    esac
   done
 }
 
@@ -203,7 +228,7 @@ EOF_STATE
 FM_MERGE_HOLD_REASONS=
 fm_merge_hold_task() {  # <home> <state-dir> <data-dir> <task-id>
   local home=${1-} state=${2-} data=${3-} id=${4-} meta yolo mode downgrade project registry
-  local hold_kind='' hold_reason='' unreadable='' held
+  local hold_kind='' hold_reason='' unreadable='' held member status members=''
   FM_MERGE_HOLD_REASONS=
   meta="$state/$id.meta"
   [ -f "$meta" ] && [ ! -L "$meta" ] || return 1
@@ -230,6 +255,28 @@ fm_merge_hold_task() {  # <home> <state-dir> <data-dir> <task-id>
     unreadable="hold_unreadable	whether a hold is recorded on this task could not be read: ${FM_BACKLOG_ROW_ERROR:-backlog unreadable}"
   fi
   FM_MERGE_HOLD_REASONS=$(fm_merge_hold_reasons "$yolo" "$mode" "$downgrade" "$project" "$registry" "$hold_kind" "$hold_reason")
+  if fm_merge_hold_backlog_absent "$data"; then
+    :
+  elif fm_backlog_members_of_meta "$meta" "$id"; then
+    for member in "${FM_BACKLOG_TRANSITION_MEMBERS[@]+"${FM_BACKLOG_TRANSITION_MEMBERS[@]}"}"; do
+      status=0
+      fm_merge_hold_external_row "$data" "$member" || status=$?
+      case "$status" in
+        0) members="$members$(fm_merge_hold_member_reason "$member" "$FM_MERGE_HOLD_EXTERNAL_REASON")
+" ;;
+        1) ;;
+        *) members="${members}hold_unreadable	whether a hold is recorded on delivered item $member could not be read
+" ;;
+      esac
+    done
+  else
+    members="hold_unreadable	$FM_BACKLOG_TRANSITION_ERROR
+"
+  fi
+  if [ -n "$members" ]; then
+    FM_MERGE_HOLD_REASONS=${FM_MERGE_HOLD_REASONS:+$FM_MERGE_HOLD_REASONS
+}${members%?}
+  fi
   if [ -n "$unreadable" ]; then
     FM_MERGE_HOLD_REASONS=${FM_MERGE_HOLD_REASONS:+$FM_MERGE_HOLD_REASONS
 }$unreadable

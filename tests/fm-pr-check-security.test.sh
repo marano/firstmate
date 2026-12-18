@@ -3254,6 +3254,19 @@ test_registration_names_why_the_pr_waits() {
     || fail "hold-recorded: registration failed: $(cat "$dir/stderr")"
   assert_grep "merge-hold: held on an outside party: ticket requires owner review" "$dir/stdout" \
     "hold-recorded: registration did not quote the recorded hold"
+  dir=$(make_case hold-member)
+  write_posture_meta "$dir" on
+  printf 'delivers=member-a\n' >> "$dir/home/state/task-a.meta"
+  printf '%s\n' '- help-content [no-mistakes +yolo] - help articles (added 2026-09-19)' > "$dir/home/data/projects.md"
+  cp "$ROOT/.tasks.toml" "$dir/home/.tasks.toml"
+  printf '%s\n' '# Backlog' '' '## In flight' \
+    '- [ ] task-a - Docs change (since 2026-09-23)' \
+    '- [ ] member-a - Member change (since 2026-09-23) (hold: the described change has not shipped) (hold-kind: external)' \
+    '' '## Queued' '' '## Done' > "$dir/home/data/backlog.md"
+  BASE_PATH="$tasks_axi_dir:$BASE_PATH" run_check_entry "$dir" task-a "$url" > "$dir/stdout" 2> "$dir/stderr" \
+    || fail "hold-member: registration failed: $(cat "$dir/stderr")"
+  assert_grep "merge-hold: delivered item member-a is held on an outside party: the described change has not shipped" "$dir/stdout" \
+    "hold-member: registration did not name the delivered item's wait"
   pass "registration names why the PR waits, and names nothing when nothing holds it"
 }
 
