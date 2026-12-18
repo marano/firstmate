@@ -1400,6 +1400,36 @@ test_grouped_brief_carries_a_pr_plan_slot() {
   pass "fm-brief.sh: only a grouped brief carries the PR plan slot and its worker rule"
 }
 
+test_ship_brief_carries_the_local_gate_only_for_its_projects() {
+  local home repo brief
+  home="$TMP_ROOT/local-gate-home"
+  for repo in bluejam-app-web bluejam-platform some-proj; do
+    FM_HOME="$home" "$ROOT/bin/fm-brief.sh" "gate-$repo" "$repo" --mode no-mistakes >/dev/null \
+      || fail "ship scaffold failed for $repo"
+  done
+
+  brief="$home/data/gate-bluejam-app-web/brief.md"
+  assert_grep "Never run the whole local suite" "$brief" "app-web ship brief lost the local-gate rule"
+  assert_grep "targeted tests for the files you changed plus typecheck and lint, each under \`mutex\`; CI runs the rest" \
+    "$brief" "app-web ship brief does not name its local gate"
+  assert_grep "\`vitest run <path> -u\`, never \`vitest -u <path>\`" "$brief" \
+    "app-web ship brief does not say how to update snapshots"
+  assert_no_grep "changed modules' checks" "$brief" "app-web ship brief carries the platform gate"
+
+  brief="$home/data/gate-bluejam-platform/brief.md"
+  assert_grep "Never run the whole local suite" "$brief" "platform ship brief lost the local-gate rule"
+  assert_grep "changed modules' checks plus test compiles of their dependents, each under \`mutex\`; CI runs the rest" \
+    "$brief" "platform ship brief does not name its local gate"
+  assert_no_grep "typecheck and lint" "$brief" "platform ship brief carries the app-web gate"
+  assert_no_grep "vitest -u" "$brief" "platform ship brief carries the app-web snapshot note"
+
+  brief="$home/data/gate-some-proj/brief.md"
+  assert_no_grep "Never run the whole local suite" "$brief" "another repo's ship brief gained the local-gate rule"
+  assert_no_grep "local gate is" "$brief" "another repo's ship brief names a local gate"
+  pass "fm-brief.sh: only app-web and platform ship briefs carry their targeted local gate"
+}
+
+test_ship_brief_carries_the_local_gate_only_for_its_projects
 test_worker_role_scope
 test_script_parses
 test_ship_and_scout_teach_the_build_mutex
