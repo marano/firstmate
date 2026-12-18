@@ -228,7 +228,7 @@ fm_merge_hold_refuse_external() {  # <state-dir> <data-dir> <task-id>
 FM_MERGE_HOLD_REASONS=
 fm_merge_hold_task() {  # <home> <state-dir> <data-dir> <task-id>
   local home=${1-} state=${2-} data=${3-} id=${4-} meta yolo mode downgrade project registry
-  local hold_kind='' hold_reason='' unreadable='' held member status members=''
+  local hold_kind='' hold_reason='' unreadable='' held member status member_lines=''
   FM_MERGE_HOLD_REASONS=
   meta="$state/$id.meta"
   [ -f "$meta" ] && [ ! -L "$meta" ] || return 1
@@ -262,20 +262,20 @@ fm_merge_hold_task() {  # <home> <state-dir> <data-dir> <task-id>
       status=0
       fm_merge_hold_external_row "$data" "$member" || status=$?
       case "$status" in
-        0) members="$members$(fm_merge_hold_member_reason "$member" "$FM_MERGE_HOLD_EXTERNAL_REASON")
+        0) member_lines="$member_lines$(fm_merge_hold_member_reason "$member" "$FM_MERGE_HOLD_EXTERNAL_REASON")
 " ;;
         1) ;;
-        *) members="${members}hold_unreadable	whether a hold is recorded on delivered item $member could not be read
+        *) member_lines="${member_lines}hold_unreadable	whether a hold is recorded on delivered item $member could not be read
 " ;;
       esac
     done
   else
-    members="hold_unreadable	$FM_BACKLOG_TRANSITION_ERROR
+    member_lines="hold_unreadable	$FM_BACKLOG_TRANSITION_ERROR
 "
   fi
-  if [ -n "$members" ]; then
+  if [ -n "$member_lines" ]; then
     FM_MERGE_HOLD_REASONS=${FM_MERGE_HOLD_REASONS:+$FM_MERGE_HOLD_REASONS
-}${members%?}
+}${member_lines%?}
   fi
   if [ -n "$unreadable" ]; then
     FM_MERGE_HOLD_REASONS=${FM_MERGE_HOLD_REASONS:+$FM_MERGE_HOLD_REASONS
