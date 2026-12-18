@@ -1,0 +1,41 @@
+== base commit (before the change)
+base-bluejam-app-web   mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-app-web rc=0 scout-brief=0 instructions=0 promoted-brief=0
+base-bluejam-platform  mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-platform rc=0 scout-brief=0 instructions=0 promoted-brief=0
+== target commit
+web-no-mistakes        mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-app-web rc=0 scout-brief=0 instructions=1 promoted-brief=1
+plat-no-mistakes       mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-platform rc=0 scout-brief=0 instructions=1 promoted-brief=1
+web-direct-PR          mode=direct-PR   project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-app-web rc=0 scout-brief=0 instructions=1 promoted-brief=1
+plat-direct-PR         mode=direct-PR   project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-platform rc=0 scout-brief=0 instructions=1 promoted-brief=1
+web-local-only         mode=local-only  project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-app-web rc=0 scout-brief=0 instructions=1 promoted-brief=1
+plat-local-only        mode=local-only  project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-platform rc=0 scout-brief=0 instructions=1 promoted-brief=1
+== names and records that must not get the rule
+other                  mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/some-proj rc=0 scout-brief=0 instructions=0 promoted-brief=0
+suffix                 mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-app-web-docs rc=0 scout-brief=0 instructions=0 promoted-brief=0
+prefix                 mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/old-bluejam-platform rc=0 scout-brief=0 instructions=0 promoted-brief=0
+parentdir              mode=no-mistakes project=/var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.uAgqsgLP79/fm/projects/bluejam-app-web/other rc=0 scout-brief=0 instructions=0 promoted-brief=0
+noproject              mode=no-mistakes project=<none>                                   rc=0 scout-brief=0 instructions=0 promoted-brief=0
+== rule text: ordinary ship brief vs promoted scout
+bluejam-app-web ship-instructions.md: identical
+bluejam-app-web brief.md: identical
+9. Never run the whole local suite (such as `pnpm test` with no path, or a full CI script, whatever rule 8's example shows):
+   it holds the build slots long enough to stall every other worker.
+   Your local gate is the targeted tests for the files you changed plus typecheck and lint, each under `mutex`; CI runs the rest.
+   To update snapshots use `vitest run <path> -u`, never `vitest -u <path>`, which runs everything.
+bluejam-platform ship-instructions.md: identical
+bluejam-platform brief.md: identical
+9. Never run the whole local suite (such as `pnpm test` with no path, or a full CI script, whatever rule 8's example shows):
+   it holds the build slots long enough to stall every other worker.
+   Your local gate is the changed modules' checks plus test compiles of their dependents, each under `mutex`; CI runs the rest.
+== fm-brief output, base vs target (ship in three modes + scout)
+bluejam-app-web --mode no-mistakes rc=0/0 identical
+bluejam-app-web --mode direct-PR rc=0/0 identical
+bluejam-app-web --mode local-only rc=0/0 identical
+bluejam-app-web --scout rc=0/0 identical
+bluejam-platform --mode no-mistakes rc=0/0 identical
+bluejam-platform --mode direct-PR rc=0/0 identical
+bluejam-platform --mode local-only rc=0/0 identical
+bluejam-platform --scout rc=0/0 identical
+some-proj --mode no-mistakes rc=0/0 identical
+some-proj --mode direct-PR rc=0/0 identical
+some-proj --mode local-only rc=0/0 identical
+some-proj --scout rc=0/0 identical
