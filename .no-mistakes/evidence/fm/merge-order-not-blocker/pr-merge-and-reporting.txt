@@ -1,0 +1,10 @@
+== check
+ok - registration names why the PR waits, and names nothing when nothing holds it
+exit=0
+== bear
+ok - a held PR names its recorded reason, and an unheld yolo PR names none
+exit=0
+== capt
+ok - the PR merge entrypoint refuses a captain-held task before merging
+ok - the local merge entrypoint refuses a captain-held task before merging
+exit=0

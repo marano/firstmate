@@ -1,0 +1,26 @@
+ok - fm-pr-merge refuses an externally held task until unhold
+ok - fm-pr-merge refuses a unit with an externally held member until unhold
+ok - fm-pr-merge refuses when the backlog exists but cannot be read
+ok - fm-pr-merge proceeds when the home carries no backlog at all
+fm-pr-merge.sh task-x1 <url> --attended-override -> rc=1
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+recorded: no-mistakes run 01TESTPASSEDRUN validated head 6565656565656565656565656565656565656565 of https://github.com/example/repo/pull/65
+merge-hold: no standing merge authority on this project; nobody has ruled (project is not in the project registry)
+merge-hold: held on an outside party: the described change has not shipped
+armed: state/task-x1.check.sh
+error: task task-x1 is held on an outside party: the described change has not shipped
+error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold task-x1, then merge
+fm-pr-merge.sh task-x1 <url> --attended-override -- --admin -> rc=1
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+merge-hold: no standing merge authority on this project; nobody has ruled (project is not in the project registry)
+merge-hold: held on an outside party: the described change has not shipped
+armed: state/task-x1.check.sh
+error: task task-x1 is held on an outside party: the described change has not shipped
+error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold task-x1, then merge
+gh pr merge calls logged: 0

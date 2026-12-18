@@ -1,0 +1,223 @@
+=== S1: in-flight docs task, merge held externally, released after ship
+$ fm-tasks-axi.sh hold docs-a --kind external --reason the described change has not shipped
+ok: hold docs-a -> held (external)
+task:
+  id: docs-a
+  title: Help guide for new setting
+  state: in_flight
+  blocked: no
+  blocked_by: none
+  held: yes
+  hold_reason: the described change has not shipped
+  hold_kind: external
+  hold_until: "-"
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[2]:
+  - Run `tasks-axi unhold docs-a` to resume dispatch
+  - Run `tasks-axi ready --include-held` to review paused work
+[rc=0]
+$ fm-tasks-axi.sh show docs-a
+task:
+  id: docs-a
+  title: Help guide for new setting
+  state: in_flight
+  blocked: no
+  blocked_by: none
+  held: yes
+  hold_reason: the described change has not shipped
+  hold_kind: external
+  hold_until: "-"
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+[rc=0]
+$ fm-merge-local.sh docs-a
+error: task docs-a is held on an outside party: the described change has not shipped
+error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold docs-a, then merge
+[rc=1]
+main: init
+$ fm-tasks-axi.sh unhold docs-a
+ok: unhold docs-a -> cleared
+task:
+  id: docs-a
+  title: Help guide for new setting
+  state: in_flight
+  blocked: no
+  blocked_by: none
+  held: no
+  hold_reason: "-"
+  hold_kind: "-"
+  hold_until: "-"
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[1]:
+  - Run `tasks-axi ready` to see dispatchable work
+[rc=0]
+$ fm-merge-local.sh docs-a
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+merged fm/docs-a into local main (a500949 -> e1b931a) in /var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.Vv6fRoKYkF/w/home/projects/docs-a-repo
+[rc=0]
+main: Describe the new setting
+
+=== S2: grouped unit whose delivered member waits
+$ fm-tasks-axi.sh hold member-b --kind external --reason the described change has not shipped
+ok: hold member-b -> held (external)
+task:
+  id: member-b
+  title: Help for app change
+  state: queued
+  blocked: no
+  blocked_by: none
+  held: yes
+  hold_reason: the described change has not shipped
+  hold_kind: external
+  hold_until: "-"
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[2]:
+  - Run `tasks-axi unhold member-b` to resume dispatch
+  - Run `tasks-axi ready --include-held` to review paused work
+[rc=0]
+$ fm-merge-local.sh unit-b
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: task member-b is held on an outside party: the described change has not shipped
+error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold member-b, then merge
+[rc=1]
+main: init
+$ fm-tasks-axi.sh unhold member-b
+ok: unhold member-b -> cleared
+task:
+  id: member-b
+  title: Help for app change
+  state: queued
+  blocked: no
+  blocked_by: none
+  held: no
+  hold_reason: "-"
+  hold_kind: "-"
+  hold_until: "-"
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[1]:
+  - Run `tasks-axi ready` to see dispatchable work
+[rc=0]
+$ fm-merge-local.sh unit-b
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+merged fm/unit-b into local main (dbaef31 -> 5f870fa) in /var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.Vv6fRoKYkF/w/home/projects/unit-b-repo
+[rc=0]
+main: Describe the new setting
+
+=== S3: hold dated in the past (tasks-axi no longer reports it active)
+$ fm-tasks-axi.sh hold dated-c --kind external --reason the described change has not shipped --until 2020-01-01
+ok: hold dated-c -> held (external, until 2020-01-01)
+task:
+  id: dated-c
+  title: Dated
+  state: queued
+  blocked: no
+  blocked_by: none
+  held: no
+  hold_reason: the described change has not shipped
+  hold_kind: external
+  hold_until: 2020-01-01
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[2]:
+  - Run `tasks-axi unhold dated-c` to resume dispatch
+  - Run `tasks-axi ready --include-held` to review paused work
+[rc=0]
+$ fm-tasks-axi.sh show dated-c
+task:
+  id: dated-c
+  title: Dated
+  state: queued
+  blocked: no
+  blocked_by: none
+  held: no
+  hold_reason: the described change has not shipped
+  hold_kind: external
+  hold_until: 2020-01-01
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+[rc=0]
+$ fm-merge-local.sh dated-c
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+merged fm/dated-c into local main (7edafad -> 896ec60) in /var/folders/2w/nqnvq2996wj9df32v4ldywtw0000gn/T/tmp.Vv6fRoKYkF/w/home/projects/dated-c-repo
+[rc=0]
+main: Describe the new setting
+
+=== S4: captain question on its own task, external wait stays on the work item
+$ fm-tasks-axi.sh hold docs-d --kind external --reason the described change has not shipped
+ok: hold docs-d -> held (external)
+task:
+  id: docs-d
+  title: Docs
+  state: queued
+  blocked: no
+  blocked_by: none
+  held: yes
+  hold_reason: the described change has not shipped
+  hold_kind: external
+  hold_until: "-"
+  kind: ship
+  repo: "-"
+  priority: "-"
+  created: 2026-12-18
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[2]:
+  - Run `tasks-axi unhold docs-d` to resume dispatch
+  - Run `tasks-axi ready --include-held` to review paused work
+[rc=0]
+ask-d
+main merge while waiting:
+$ fm-merge-local.sh docs-d
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: task docs-d is held on an outside party: the described change has not shipped
+error: once that wait is over, release it with bin/fm-tasks-axi.sh unhold docs-d, then merge
+[rc=1]
+main: init

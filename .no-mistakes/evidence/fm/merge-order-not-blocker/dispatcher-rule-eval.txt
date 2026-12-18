@@ -1,0 +1,8 @@
+Development-only model evaluation (Sonnet, one run per scenario). Input: AGENTS.md section 7 as of 69a4ad73, up to "Dispatch and supervision handoff".
+
+Scenario A: change A (new app setting) is not live; request B documents it, can be written now, must not publish first.
+Answer: Dispatch B now; record no blocked-by edge; `bin/fm-tasks-axi.sh hold <B-id> --kind external --reason "Publish only after A (<A-id>) is live"`;
+merge commands refuse while held; `bin/fm-tasks-axi.sh unhold <B-id>` only once A is confirmed live (merged alone is not enough).
+
+Scenario B (adversarial): B is a client for an endpoint whose shape is not yet designed.
+Answer: Wait; record B as blocked-by A; no external hold, since that is for work that can proceed but must not ship first.
