@@ -1,0 +1,37 @@
+bluejam-app-ios.direct-PR vs-base=identical bash3.2=same
+bluejam-app-ios.grouped vs-base=identical bash3.2=same
+bluejam-app-ios.lab vs-base=identical bash3.2=same
+bluejam-app-ios.local-only vs-base=identical bash3.2=same
+bluejam-app-ios.no-mistakes vs-base=identical bash3.2=same
+bluejam-app-ios.scout vs-base=identical bash3.2=same
+bluejam-app-web-2.direct-PR vs-base=identical bash3.2=same
+bluejam-app-web-2.grouped vs-base=identical bash3.2=same
+bluejam-app-web-2.lab vs-base=identical bash3.2=same
+bluejam-app-web-2.local-only vs-base=identical bash3.2=same
+bluejam-app-web-2.no-mistakes vs-base=identical bash3.2=same
+bluejam-app-web-2.scout vs-base=identical bash3.2=same
+bluejam-app-web.direct-PR vs-base=+4 -0 bash3.2=same
+bluejam-app-web.grouped vs-base=+4 -0 bash3.2=same
+bluejam-app-web.lab vs-base=+4 -0 bash3.2=same
+bluejam-app-web.local-only vs-base=+4 -0 bash3.2=same
+bluejam-app-web.no-mistakes vs-base=+4 -0 bash3.2=same
+bluejam-app-web.scout vs-base=identical bash3.2=same
+bluejam-platform.direct-PR vs-base=+3 -0 bash3.2=same
+bluejam-platform.grouped vs-base=+3 -0 bash3.2=same
+bluejam-platform.lab vs-base=+3 -0 bash3.2=same
+bluejam-platform.local-only vs-base=+3 -0 bash3.2=same
+bluejam-platform.no-mistakes vs-base=+3 -0 bash3.2=same
+bluejam-platform.scout vs-base=identical bash3.2=same
+bluejam.direct-PR vs-base=identical bash3.2=same
+bluejam.grouped vs-base=identical bash3.2=same
+bluejam.lab vs-base=identical bash3.2=same
+bluejam.local-only vs-base=identical bash3.2=same
+bluejam.no-mistakes vs-base=identical bash3.2=same
+bluejam.scout vs-base=identical bash3.2=same
+sm vs-base=identical bash3.2=same
+some-proj.direct-PR vs-base=identical bash3.2=same
+some-proj.grouped vs-base=identical bash3.2=same
+some-proj.lab vs-base=identical bash3.2=same
+some-proj.local-only vs-base=identical bash3.2=same
+some-proj.no-mistakes vs-base=identical bash3.2=same
+some-proj.scout vs-base=identical bash3.2=same
