@@ -166,6 +166,29 @@ fm_ship_rule_one() {  # <no-mistakes|direct-PR|local-only> <task-id>
   esac
 }
 
+# fm_local_gate_rule owns the targeted-local-gate rule and the repo names that
+# carry it, for an ordinary ship brief and a promoted scout alike. It prints rule
+# 9, following the mutex rule 8 that ship and scout scaffolds both carry, and
+# prints nothing for any other repo name.
+fm_local_gate_rule() {  # <repo-name>
+  local gate extra=
+  case "$1" in
+    bluejam-app-web)
+      gate="the targeted tests for the files you changed plus typecheck and lint"
+      extra=$'\n'"   To update snapshots use \`vitest run <path> -u\`, never \`vitest -u <path>\`, which runs everything."
+      ;;
+    bluejam-platform)
+      gate="the changed modules' checks plus test compiles of their dependents"
+      ;;
+    *) return 0 ;;
+  esac
+  cat <<EOF
+9. Never run the whole local suite (such as \`pnpm test\` with no path, or a full CI script, whatever rule 8's example shows):
+   it holds the build slots long enough to stall every other worker.
+   Your local gate is $gate, each under \`mutex\`; CI runs the rest.$extra
+EOF
+}
+
 # Return 0 when a Task subsection still consists only of its scaffold
 # placeholder. A missing file and legacy briefs carry no such placeholders.
 fm_brief_task_placeholders_present() {  # <file>
