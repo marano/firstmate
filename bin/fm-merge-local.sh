@@ -12,7 +12,10 @@
 # The task's existing per-task control lock serializes the captain-hold check
 # through that fast-forward. A still-held or unreadable row refuses before the
 # merge, so a captain approval must be recorded as an `answer --release` before
-# this entrypoint is invoked. The lock ends when the fast-forward returns;
+# this entrypoint is invoked. An active `external` backlog hold on the task or on
+# any item it delivers refuses at the same point until
+# `bin/fm-tasks-axi.sh unhold <held-id>` releases it.
+# The lock ends when the fast-forward returns;
 # docs/captain-hold-lifecycle.md owns the accepted merge-to-cleanup residual.
 # Before the fast-forward, bin/fm-leak-check.sh reads every commit message on
 # the branch and the lines its diff adds, and any hit bin/fm-leak-lib.sh defines
@@ -27,10 +30,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FM_ROOT="${FM_ROOT_OVERRIDE:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
+DATA="${FM_DATA_OVERRIDE:-$FM_HOME/data}"
 # shellcheck source=bin/fm-pr-lib.sh
 . "$SCRIPT_DIR/fm-pr-lib.sh"
 # shellcheck source=bin/fm-backlog-transition-lib.sh
 . "$SCRIPT_DIR/fm-backlog-transition-lib.sh"
+# shellcheck source=bin/fm-merge-hold-lib.sh
+. "$SCRIPT_DIR/fm-merge-hold-lib.sh"
 # shellcheck source=bin/fm-leak-lib.sh
 . "$SCRIPT_DIR/fm-leak-lib.sh"
 # shellcheck source=bin/fm-afk-contract.sh
@@ -170,6 +176,7 @@ case "$hold_status" in
     exit 1
     ;;
 esac
+fm_merge_hold_refuse_external "$STATE" "$DATA" "$ID" || exit 1
 merge_status=0
 git -C "$PROJ" merge --ff-only "$BRANCH" >/dev/null || merge_status=$?
 fm_lock_release "$MERGE_CONTROL_LOCK" || true

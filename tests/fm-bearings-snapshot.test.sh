@@ -3423,7 +3423,10 @@ test_recorded_pr_names_why_it_is_held() {
     '- [ ] tf-pr - Terraform change (repo: app) (kind: ship) (since 2026-07-11) (hold: held until applied per environment) (hold-kind: captain)' \
     '- [ ] down-pr - Downgraded fix (repo: app) (kind: ship) (since 2026-07-11)' \
     '- [ ] expired-pr - Expired-date hold (repo: app) (kind: ship) (since 2026-07-11) (hold: wait until the migration window opens) (hold-kind: captain) (hold-until: 2026-06-01)' \
+    '- [ ] unit-pr - Grouped change (repo: app) (kind: ship) (since 2026-07-11)' \
+    '- [ ] member-a - Grouped member (repo: app) (kind: ship) (since 2026-07-11) (hold: the described change has not shipped) (hold-kind: external)' \
     '' '## Queued' '' '## Done' > "$home/data/backlog.md"
+  write_merge_hold_task "$home" unit-pr app on 25 "delivers=member-a"
   write_merge_hold_task "$home" help-pr help-content off 16
   write_merge_hold_task "$home" app-pr app on 20
   write_merge_hold_task "$home" docs-pr app on 21
@@ -3450,8 +3453,9 @@ test_recorded_pr_names_why_it_is_held() {
       and $why["tf-pr"] == "held for the captain: held until applied per environment"
       and ($why["down-pr"] | contains("touches billing"))
       and $why["expired-pr"] == "held for the captain: wait until the migration window opens"
+      and $why["unit-pr"] == "delivered item member-a is held on an outside party: the described change has not shipped"
   ' >/dev/null || fail "merge-hold: recorded holds and the recorded downgrade reason must be quoted: $json"
-  assert_contains "$toon" "recorded_prs[6]{id,url,held_because}:" "merge-hold: TOON must carry the hold reason column"
+  assert_contains "$toon" "recorded_prs[7]{id,url,held_because}:" "merge-hold: TOON must carry the hold reason column"
   canon=$(PATH="$fakebin:$PATH" FM_HOME="$home" "$ROOT/bin/fm-fleet-snapshot.sh" --json) \
     || fail "merge-hold: canonical snapshot failed"
   printf '%s' "$canon" | jq -e '

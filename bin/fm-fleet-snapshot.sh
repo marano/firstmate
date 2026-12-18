@@ -795,7 +795,7 @@ merge_hold_active_holds() {  # <backlog-json>
 # bin/fm-merge-hold-lib.sh owns every reason and its wording; this only gathers
 # the structured inputs this snapshot already holds.
 snapshot_merge_hold_json() {  # <meta> <id> <yolo> <mode> <project-path>
-  local meta=$1 id=$2 yolo=$3 mode=$4 name=${5%/} downgrade registry hold_kind hold_reason
+  local meta=$1 id=$2 yolo=$3 mode=$4 name=${5%/} downgrade registry hold_kind hold_reason member member_reason
   name=${name##*/}
   downgrade=$(meta_value "$meta" yolo_downgrade_reason)
   registry=$(fm_merge_hold_registry_yolo "$FM_HOME" "$DATA" "$name")
@@ -803,7 +803,16 @@ snapshot_merge_hold_json() {  # <meta> <id> <yolo> <mode> <project-path>
     printf '%s' "$MERGE_HOLD_ACTIVE_HOLDS" | jq -r --arg id "$id" \
       '(.[$id] // {kind:"",reason:""}) | [.kind, (.reason | gsub("[\t\n]"; " "))] | @tsv'
   ) || true
-  fm_merge_hold_reasons "$yolo" "$mode" "$downgrade" "$name" "$registry" "${hold_kind:-}" "${hold_reason:-}" \
+  {
+    fm_merge_hold_reasons "$yolo" "$mode" "$downgrade" "$name" "$registry" "${hold_kind:-}" "${hold_reason:-}"
+    while IFS=$'\t' read -r member member_reason; do
+      fm_merge_hold_member_reason "$member" "$member_reason"
+    done < <(
+      printf '%s' "$MERGE_HOLD_ACTIVE_HOLDS" | jq -r --arg ids "$(meta_value "$meta" delivers)" \
+        '. as $holds | $ids | split(",")[] | select($holds[.].kind == "external")
+         | [., ($holds[.].reason | gsub("[\t\n]"; " "))] | @tsv'
+    )
+  } \
     | jq -R -s '[ splits("\n") | select(length > 0)
                   | (capture("^(?<kind>[^\t]*)\t(?<text>.*)$")?) | select(. != null) ]
                 | {held:(length > 0), reasons:.}'
